@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="WinIsland.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedTheme="Dark">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="WindowCaptionBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="WindowCaptionBackgroundDisabled" Color="Transparent" />
+            <FontFamily x:Key="PhosphorFontFamily">ms-appx:///Assets/Fonts/Phosphor.ttf#Phosphor</FontFamily>
+            <FontFamily x:Key="PoppinsRegular">ms-appx:///Assets/Fonts/Poppins-Regular.ttf#Poppins</FontFamily>
+            <FontFamily x:Key="PoppinsMedium">ms-appx:///Assets/Fonts/Poppins-Medium.ttf#Poppins Medium</FontFamily>
+            <FontFamily x:Key="PoppinsSemiBold">ms-appx:///Assets/Fonts/Poppins-SemiBold.ttf#Poppins SemiBold</FontFamily>
+            <FontFamily x:Key="PoppinsBold">ms-appx:///Assets/Fonts/Poppins-Bold.ttf#Poppins</FontFamily>
+            <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Poppins-Regular.ttf#Poppins</FontFamily>
+
+            <Style TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource PoppinsRegular}" />
+            </Style>
+
+            <Style TargetType="FontIcon">
+                <Setter Property="FontFamily" Value="{StaticResource PhosphorFontFamily}" />
+            </Style>
+
+            <!-- Pill icon button style -->
+            <Style x:Key="IslandIconButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="#E4E4E7" />
+                <Setter Property="CornerRadius" Value="16" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Width" Value="32" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="RootGrid"
+                                  Background="{TemplateBinding Background}"
+                                  CornerRadius="{TemplateBinding CornerRadius}">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="#24FFFFFF" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="#38FFFFFF" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <ContentPresenter
+                                    HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Foreground="{TemplateBinding Foreground}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Primary play/pause pill button -->
+            <Style x:Key="IslandPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource IslandIconButtonStyle}">
+                <Setter Property="Background" Value="#22FFFFFF" />
+                <Setter Property="Foreground" Value="#FFFFFF" />
+                <Setter Property="Width" Value="36" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="CornerRadius" Value="18" />
+            </Style>
+
+            <!-- Compact preset chip button -->
+            <Style x:Key="IslandChipButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="#16FFFFFF" />
+                <Setter Property="BorderBrush" Value="#22FFFFFF" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Foreground" Value="#E4E4E7" />
+                <Setter Property="CornerRadius" Value="11" />
+                <Setter Property="Padding" Value="8,3" />
+                <Setter Property="MinHeight" Value="22" />
+                <Setter Property="FontFamily" Value="{StaticResource PoppinsMedium}" />
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="RootGrid"
+                                  Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="{TemplateBinding BorderThickness}"
+                                  CornerRadius="{TemplateBinding CornerRadius}"
+                                  Padding="{TemplateBinding Padding}">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="#2CFFFFFF" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="#42FFFFFF" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <ContentPresenter
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Foreground="{TemplateBinding Foreground}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Segmented tab button -->
+            <Style x:Key="IslandTabButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="#A1A1AA" />
+                <Setter Property="FontFamily" Value="{StaticResource PoppinsSemiBold}" />
+                <Setter Property="FontSize" Value="11.5" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="VerticalAlignment" Value="Stretch" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Background="{TemplateBinding Background}">
+                                <ContentPresenter
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Foreground="{TemplateBinding Foreground}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Settings card section border -->
+            <Style x:Key="IslandSettingsCardStyle" TargetType="Border">
+                <Setter Property="Background" Value="#0EFFFFFF" />
+                <Setter Property="BorderBrush" Value="#16FFFFFF" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="14" />
+                <Setter Property="Padding" Value="12,8" />
+            </Style>
+
+            <!-- Flush-right iOS-style ToggleButton switch inside Settings -->
+            <Style x:Key="IslandToggleStyle" TargetType="ToggleButton">
+                <Setter Property="Width" Value="42" />
+                <Setter Property="Height" Value="22" />
+                <Setter Property="MinWidth" Value="42" />
+                <Setter Property="MinHeight" Value="22" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Background" Value="#38BDF8" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Grid Width="42" Height="22">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="HoverOverlay"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="0.12"
+                                                    Duration="0:0:0.10" />
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="HoverOverlay"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="0.2"
+                                                    Duration="0:0:0.08" />
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="Checked">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="OnTrack"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="1"
+                                                    Duration="0:0:0.16" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="KnobTransform"
+                                                    Storyboard.TargetProperty="X"
+                                                    To="20"
+                                                    Duration="0:0:0.16">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <CubicEase EasingMode="EaseOut" />
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckedPointerOver">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="OnTrack"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="1"
+                                                    Duration="0:0:0.10" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="HoverOverlay"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="0.12"
+                                                    Duration="0:0:0.10" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="KnobTransform"
+                                                    Storyboard.TargetProperty="X"
+                                                    To="20"
+                                                    Duration="0:0:0.10" />
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckedPressed">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="OnTrack"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="1"
+                                                    Duration="0:0:0.08" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="HoverOverlay"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="0.2"
+                                                    Duration="0:0:0.08" />
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="KnobTransform"
+                                                    Storyboard.TargetProperty="X"
+                                                    To="20"
+                                                    Duration="0:0:0.08" />
+                                            </Storyboard>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border
+                                    CornerRadius="11"
+                                    Background="#24FFFFFF"
+                                    BorderBrush="#2EFFFFFF"
+                                    BorderThickness="1" />
+                                <Border
+                                    x:Name="OnTrack"
+                                    CornerRadius="11"
+                                    Opacity="0"
+                                    Background="{TemplateBinding Background}" />
+                                <Border
+                                    x:Name="HoverOverlay"
+                                    CornerRadius="11"
+                                    Opacity="0"
+                                    Background="#FFFFFF" />
+                                <Ellipse
+                                    Width="16"
+                                    Height="16"
+                                    Margin="3,0,0,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Fill="#FFFFFF">
+                                    <Ellipse.RenderTransform>
+                                        <TranslateTransform x:Name="KnobTransform" X="0" />
+                                    </Ellipse.RenderTransform>
+                                </Ellipse>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Strictly centered circular side satellite button -->
+            <Style x:Key="IslandSatelliteButtonStyle" TargetType="Button">
+                <Setter Property="Width" Value="38" />
+                <Setter Property="Height" Value="38" />
+                <Setter Property="MinWidth" Value="28" />
+                <Setter Property="MinHeight" Value="28" />
+                <Setter Property="CornerRadius" Value="19" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="#F20B0B0D" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="SatHover"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="0.14"
+                                                    Duration="0:0:0.12" />
+                                            </Storyboard>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <Storyboard>
+                                                <DoubleAnimation
+                                                    Storyboard.TargetName="SatHover"
+                                                    Storyboard.TargetProperty="Opacity"
+                                                    To="0.22"
+                                                    Duration="0:0:0.08" />
+                                            </Storyboard>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}" />
+                                <Border
+                                    x:Name="SatHover"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    Opacity="0"
+                                    Background="#FFFFFF" />
+                                <ContentPresenter
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Margin="0" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Segmented option pill button inside Settings -->
+            <Style x:Key="IslandSegmentOptionStyle" TargetType="Button">
+                <Setter Property="Background" Value="#14FFFFFF" />
+                <Setter Property="BorderBrush" Value="#20FFFFFF" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Foreground" Value="#D4D4D8" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Padding" Value="10,4" />
+                <Setter Property="MinHeight" Value="26" />
+                <Setter Property="FontFamily" Value="{StaticResource PoppinsMedium}" />
+                <Setter Property="FontSize" Value="11.5" />
+            </Style>
+
+            <!-- Compact dark TextBox inside Settings -->
+            <Style x:Key="IslandTextBoxStyle" TargetType="TextBox">
+                <Setter Property="Background" Value="#14FFFFFF" />
+                <Setter Property="BorderBrush" Value="#24FFFFFF" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Foreground" Value="#F4F4F5" />
+                <Setter Property="PlaceholderForeground" Value="#71717A" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Padding" Value="10,6,10,6" />
+                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="FontFamily" Value="{StaticResource PoppinsRegular}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

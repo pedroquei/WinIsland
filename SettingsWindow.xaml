@@ -1,0 +1,749 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="WinIsland.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="WinIsland — Configurações">
+
+    <Grid x:Name="SettingsRootGrid" Background="#EE0B0C10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom Title Bar -->
+        <Grid
+            x:Name="AppTitleBar"
+            Grid.Row="0"
+            Padding="16,0"
+            Background="Transparent">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Image
+                    Source="ms-appx:///Assets/WinIslandLogo.png"
+                    Width="18"
+                    Height="18"
+                    Stretch="Uniform" />
+                <TextBlock
+                    Text="WinIsland"
+                    FontFamily="{StaticResource PoppinsSemiBold}"
+                    FontSize="12.5"
+                    Foreground="#E4E4E7"
+                    VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Main Content -->
+        <Grid Grid.Row="1" Padding="20,4,16,18">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Compact Header -->
+            <Grid Grid.Row="0" Margin="0,0,4,12" ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="11" VerticalAlignment="Center">
+                    <Border
+                        Width="44"
+                        Height="44"
+                        CornerRadius="12"
+                        Background="#000000"
+                        BorderBrush="#26FFFFFF"
+                        BorderThickness="1">
+                        <Image
+                            Source="ms-appx:///Assets/WinIslandLogo.png"
+                            Width="38"
+                            Height="38"
+                            Stretch="Uniform"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="1">
+                        <TextBlock
+                            Text="Configurações da ilha"
+                            FontFamily="{StaticResource PoppinsSemiBold}"
+                            FontSize="15"
+                            Foreground="#FFFFFF"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Text="Aparência, central e alertas"
+                            FontSize="11.5"
+                            Foreground="#A1A1AA"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </StackPanel>
+
+                <Button
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource IslandChipButtonStyle}"
+                    Padding="11,6"
+                    Content="Testar evento"
+                    Click="OnTestEventClick" />
+            </Grid>
+
+            <!-- Unified Pill Navigation Tabs -->
+            <Border
+                Grid.Row="1"
+                Margin="0,0,4,12"
+                Background="#0EFFFFFF"
+                BorderBrush="#1EFFFFFF"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="4">
+                <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button
+                        x:Name="TabGeneralButton"
+                        Grid.Column="0"
+                        Tag="0"
+                        HorizontalAlignment="Stretch"
+                        CornerRadius="10"
+                        Padding="4,7"
+                        BorderThickness="1"
+                        Click="OnSelectSettingsTabClick">
+                        <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE80F;" FontSize="12.5" />
+                            <TextBlock Text="Geral" FontFamily="{StaticResource PoppinsMedium}" FontSize="11.5" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        x:Name="TabAppearanceButton"
+                        Grid.Column="1"
+                        Tag="1"
+                        HorizontalAlignment="Stretch"
+                        CornerRadius="10"
+                        Padding="4,7"
+                        BorderThickness="1"
+                        Click="OnSelectSettingsTabClick">
+                        <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE790;" FontSize="12.5" />
+                            <TextBlock Text="Aparência" FontFamily="{StaticResource PoppinsMedium}" FontSize="11.5" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        x:Name="TabControlButton"
+                        Grid.Column="2"
+                        Tag="2"
+                        HorizontalAlignment="Stretch"
+                        CornerRadius="10"
+                        Padding="4,7"
+                        BorderThickness="1"
+                        Click="OnSelectSettingsTabClick">
+                        <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xF0E2;" FontSize="12.5" />
+                            <TextBlock Text="Central" FontFamily="{StaticResource PoppinsMedium}" FontSize="11.5" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        x:Name="TabEventsButton"
+                        Grid.Column="3"
+                        Tag="3"
+                        HorizontalAlignment="Stretch"
+                        CornerRadius="10"
+                        Padding="4,7"
+                        BorderThickness="1"
+                        Click="OnSelectSettingsTabClick">
+                        <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xEA80;" FontSize="12.5" />
+                            <TextBlock Text="Eventos" FontFamily="{StaticResource PoppinsMedium}" FontSize="11.5" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- Scrollable Tab Content -->
+            <ScrollViewer
+                Grid.Row="2"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled"
+                Padding="0,0,4,0">
+                <Grid>
+
+                    <!-- TAB 0: GERAL -->
+                    <StackPanel x:Name="TabGeneralPanel" Spacing="10">
+
+                        <!-- Clima e Localização -->
+                        <Border Style="{StaticResource IslandSettingsCardStyle}">
+                            <StackPanel Spacing="9">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE753;" FontSize="13" Foreground="#38BDF8" VerticalAlignment="Center" />
+                                    <TextBlock Text="CLIMA E LOCALIZAÇÃO" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="10.5" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBox
+                                        x:Name="WeatherLocationBox"
+                                        Grid.Column="0"
+                                        Style="{StaticResource IslandTextBoxStyle}"
+                                        PlaceholderText="Digite sua cidade (ex: São Paulo)"
+                                        TextChanged="OnLocationBoxTextChanged"
+                                        KeyDown="OnLocationBoxKeyDown" />
+
+                                    <Button
+                                        x:Name="SaveLocationButton"
+                                        Grid.Column="1"
+                                        Style="{StaticResource IslandChipButtonStyle}"
+                                        Height="32"
+                                        Padding="12,0"
+                                        Content="Salvar"
+                                        Click="OnSaveLocationClick" />
+
+                                    <Button
+                                        x:Name="ClearLocationButton"
+                                        Grid.Column="2"
+                                        Style="{StaticResource IslandChipButtonStyle}"
+                                        Height="32"
+                                        Padding="10,0"
+                                        Content="Limpar"
+                                        Click="OnClearLocationClick" />
+                                </Grid>
+
+                                <Border
+                                    x:Name="WeatherSuggestionsCard"
+                                    Background="#15171F"
+                                    BorderBrush="#26FFFFFF"
+                                    BorderThickness="1"
+                                    CornerRadius="10"
+                                    Padding="4"
+                                    Visibility="Collapsed">
+                                    <StackPanel x:Name="WeatherSuggestionsList" Spacing="2" />
+                                </Border>
+
+                                <TextBlock
+                                    x:Name="WeatherStatusText"
+                                    Text="Defina sua cidade para mostrar a temperatura no relógio"
+                                    FontSize="11"
+                                    Foreground="#A1A1AA"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Conteúdo da Ilha -->
+                        <Border Style="{StaticResource IslandSettingsCardStyle}">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE8A9;" FontSize="13" Foreground="#34D399" VerticalAlignment="Center" />
+                                    <TextBlock Text="CONTEÚDO DA ILHA" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="10.5" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Grid>
+                                    <TextBlock Text="Mostrar mídia tocando" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="ShowMediaToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="Mostrar notificações do Windows" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="ShowNotificationsToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Comportamento e Alça -->
+                        <Border Style="{StaticResource IslandSettingsCardStyle}">
+                            <StackPanel Spacing="9">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE713;" FontSize="13" Foreground="#A78BFA" VerticalAlignment="Center" />
+                                    <TextBlock Text="COMPORTAMENTO E ALÇA" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="10.5" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Grid>
+                                    <TextBlock Text="Iniciar junto com o Windows" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="StartWithWindowsToggle" Style="{StaticResource IslandToggleStyle}" Click="OnStartWithWindowsClick" />
+                                </Grid>
+
+                                <StackPanel
+                                    x:Name="StartupWarningPanel"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    Visibility="Collapsed">
+                                    <TextBlock
+                                        x:Name="StartupWarningText"
+                                        FontSize="11"
+                                        Foreground="#FBBF24"
+                                        VerticalAlignment="Center"
+                                        TextWrapping="Wrap" />
+                                    <Button
+                                        x:Name="OpenStartupSettingsButton"
+                                        Content="Abrir Inicialização"
+                                        Style="{StaticResource IslandChipButtonStyle}"
+                                        Visibility="Collapsed"
+                                        Click="OnOpenStartupSettingsClick" />
+                                </StackPanel>
+
+                                <Grid>
+                                    <TextBlock Text="Manter ilha sempre visível" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="AlwaysVisibleToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+
+                                <Grid>
+                                    <TextBlock Text="Alça visível na tela" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="ShowTriggerHandleToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Largura da alça" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Slider
+                                        x:Name="HandleWidthSlider"
+                                        Grid.Column="1"
+                                        Minimum="100"
+                                        Maximum="440"
+                                        StepFrequency="4"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnHandleWidthSliderChanged" />
+                                    <TextBlock
+                                        x:Name="HandleWidthValueText"
+                                        Grid.Column="2"
+                                        Text="280 px"
+                                        FontSize="11.5"
+                                        Foreground="#A1A1AA"
+                                        Typography.NumeralAlignment="Tabular"
+                                        VerticalAlignment="Center"
+                                        Margin="10,0,0,0" />
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Altura da alça" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Slider
+                                        x:Name="HandleHeightSlider"
+                                        Grid.Column="1"
+                                        Minimum="6"
+                                        Maximum="36"
+                                        StepFrequency="1"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnHandleHeightSliderChanged" />
+                                    <TextBlock
+                                        x:Name="HandleHeightValueText"
+                                        Grid.Column="2"
+                                        Text="14 px"
+                                        FontSize="11.5"
+                                        Foreground="#A1A1AA"
+                                        Typography.NumeralAlignment="Tabular"
+                                        VerticalAlignment="Center"
+                                        Margin="10,0,0,0" />
+                                </Grid>
+
+                                <Grid>
+                                    <TextBlock Text="Duração das notificações" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Right">
+                                        <Button x:Name="Alert3sButton" Content="3s" Style="{StaticResource IslandSegmentOptionStyle}" Padding="9,3" Click="OnSelectAlertDurationClick" Tag="3" />
+                                        <Button x:Name="Alert5sButton" Content="5s" Style="{StaticResource IslandSegmentOptionStyle}" Padding="9,3" Click="OnSelectAlertDurationClick" Tag="5" />
+                                        <Button x:Name="Alert8sButton" Content="8s" Style="{StaticResource IslandSegmentOptionStyle}" Padding="9,3" Click="OnSelectAlertDurationClick" Tag="8" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                                    <Button Content="Testar notificação" Style="{StaticResource IslandChipButtonStyle}" Click="OnTestNotificationClick" />
+                                    <Button Content="Permissões do Windows" Style="{StaticResource IslandChipButtonStyle}" Click="OnNotificationPermissionsClick" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- TAB 1: APARÊNCIA -->
+                    <StackPanel x:Name="TabAppearancePanel" Spacing="10" Visibility="Collapsed">
+
+                        <!-- Estilo & Animação -->
+                        <Border Style="{StaticResource IslandSettingsCardStyle}">
+                            <StackPanel Spacing="9">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE81E;" FontSize="13" Foreground="#38BDF8" VerticalAlignment="Center" />
+                                    <TextBlock Text="ESTILO E ANIMAÇÃO" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="10.5" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Grid>
+                                    <TextBlock Text="Estilo da ilha" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                        <Button x:Name="StylePillButton" Content="Pílula" Style="{StaticResource IslandSegmentOptionStyle}" Click="OnSelectPillStyleClick" />
+                                        <Button x:Name="StyleNotchButton" Content="Notch" Style="{StaticResource IslandSegmentOptionStyle}" Click="OnSelectNotchStyleClick" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid>
+                                    <TextBlock Text="Animação da ilha" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                        <Button x:Name="AnimOrbButton" Content="Gota" Style="{StaticResource IslandSegmentOptionStyle}" Click="OnSelectAnimOrbClick" />
+                                        <Button x:Name="AnimSlideButton" Content="Deslize" Style="{StaticResource IslandSegmentOptionStyle}" Click="OnSelectAnimSlideClick" />
+                                        <Button x:Name="AnimZoomButton" Content="Zoom" Style="{StaticResource IslandSegmentOptionStyle}" Click="OnSelectAnimZoomClick" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Cores e Tema -->
+                        <Border Style="{StaticResource IslandSettingsCardStyle}">
+                            <StackPanel Spacing="9">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE790;" FontSize="13" Foreground="#F472B6" VerticalAlignment="Center" />
+                                    <TextBlock Text="CORES E TEMA" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="10.5" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Grid>
+                                    <TextBlock Text="Cor de destaque" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <StackPanel x:Name="AccentColorPanel" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button Tag="#38BDF8" Width="22" Height="22" CornerRadius="11" Padding="0" Background="#38BDF8" BorderThickness="2" BorderBrush="#FFFFFF" Click="OnAccentColorClick" ToolTipService.ToolTip="Azul Celeste" />
+                                        <Button Tag="#34D399" Width="22" Height="22" CornerRadius="11" Padding="0" Background="#34D399" BorderThickness="2" BorderBrush="Transparent" Click="OnAccentColorClick" ToolTipService.ToolTip="Esmeralda" />
+                                        <Button Tag="#A78BFA" Width="22" Height="22" CornerRadius="11" Padding="0" Background="#A78BFA" BorderThickness="2" BorderBrush="Transparent" Click="OnAccentColorClick" ToolTipService.ToolTip="Lavanda" />
+                                        <Button Tag="#F59E0B" Width="22" Height="22" CornerRadius="11" Padding="0" Background="#F59E0B" BorderThickness="2" BorderBrush="Transparent" Click="OnAccentColorClick" ToolTipService.ToolTip="Âmbar" />
+                                        <Button Tag="#F472B6" Width="22" Height="22" CornerRadius="11" Padding="0" Background="#F472B6" BorderThickness="2" BorderBrush="Transparent" Click="OnAccentColorClick" ToolTipService.ToolTip="Rosa" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid>
+                                    <TextBlock Text="Aplicar cor de destaque aos ícones da central" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="ApplyAccentToControlIconsToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+
+                                <Grid>
+                                    <TextBlock Text="Puxar cor do papel de parede do Windows" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="UseWallpaperAccentToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+
+                                <Grid>
+                                    <TextBlock Text="Puxar tema geral do reprodutor" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="UseMediaThemeToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Vidro, Bordas e Dimensões -->
+                        <Border Style="{StaticResource IslandSettingsCardStyle}">
+                            <StackPanel Spacing="9">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE740;" FontSize="13" Foreground="#A78BFA" VerticalAlignment="Center" />
+                                    <TextBlock Text="VIDRO, BORDAS E DIMENSÕES" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="10.5" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Grid>
+                                    <TextBlock Text="Blur ao vivo no fundo" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="EnableBlurToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+
+                                <Grid x:Name="BlurIntensityRow">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Intensidade do desfoque" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Slider
+                                        x:Name="BlurIntensitySlider"
+                                        Grid.Column="1"
+                                        Minimum="10"
+                                        Maximum="100"
+                                        StepFrequency="1"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnBlurIntensitySliderChanged" />
+                                    <TextBlock
+                                        x:Name="BlurIntensityValueText"
+                                        Grid.Column="2"
+                                        Text="50%"
+                                        FontSize="11.5"
+                                        Foreground="#A1A1AA"
+                                        Typography.NumeralAlignment="Tabular"
+                                        VerticalAlignment="Center"
+                                        Margin="10,0,0,0" />
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Transparência do pill" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Slider
+                                        x:Name="OpacitySlider"
+                                        Grid.Column="1"
+                                        Minimum="0"
+                                        Maximum="80"
+                                        StepFrequency="1"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnOpacitySliderChanged" />
+                                    <TextBlock
+                                        x:Name="OpacityValueText"
+                                        Grid.Column="2"
+                                        Text="28%"
+                                        FontSize="11.5"
+                                        Foreground="#A1A1AA"
+                                        Typography.NumeralAlignment="Tabular"
+                                        VerticalAlignment="Center"
+                                        Margin="10,0,0,0" />
+                                </Grid>
+
+                                <Grid>
+                                    <TextBlock Text="Mostrar borda no pill" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="ShowBorderToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+
+                                <Grid x:Name="BorderTransparencyRow">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Transparência da borda" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Slider
+                                        x:Name="BorderTransparencySlider"
+                                        Grid.Column="1"
+                                        Minimum="0"
+                                        Maximum="95"
+                                        StepFrequency="1"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnBorderTransparencySliderChanged" />
+                                    <TextBlock
+                                        x:Name="BorderTransparencyValueText"
+                                        Grid.Column="2"
+                                        Text="78%"
+                                        FontSize="11.5"
+                                        Foreground="#A1A1AA"
+                                        Typography.NumeralAlignment="Tabular"
+                                        VerticalAlignment="Center"
+                                        Margin="10,0,0,0" />
+                                </Grid>
+
+                                <Grid>
+                                    <TextBlock Text="Mostrar sombras" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="ShowShadowToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+
+                                <Grid x:Name="ShadowIntensityRow">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Intensidade da sombra" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Slider
+                                        x:Name="ShadowIntensitySlider"
+                                        Grid.Column="1"
+                                        Minimum="10"
+                                        Maximum="100"
+                                        StepFrequency="1"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnShadowIntensitySliderChanged" />
+                                    <TextBlock
+                                        x:Name="ShadowIntensityValueText"
+                                        Grid.Column="2"
+                                        Text="75%"
+                                        FontSize="11.5"
+                                        Foreground="#A1A1AA"
+                                        Typography.NumeralAlignment="Tabular"
+                                        VerticalAlignment="Center"
+                                        Margin="10,0,0,0" />
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Largura do pill/notch" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Slider
+                                        x:Name="PillWidthSlider"
+                                        Grid.Column="1"
+                                        Minimum="220"
+                                        Maximum="380"
+                                        StepFrequency="2"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnPillWidthSliderChanged" />
+                                    <TextBlock
+                                        x:Name="PillWidthValueText"
+                                        Grid.Column="2"
+                                        Text="264 px"
+                                        FontSize="11.5"
+                                        Foreground="#A1A1AA"
+                                        Typography.NumeralAlignment="Tabular"
+                                        VerticalAlignment="Center"
+                                        Margin="10,0,0,0" />
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Altura do pill/notch" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                    <Slider
+                                        x:Name="PillHeightSlider"
+                                        Grid.Column="1"
+                                        Minimum="44"
+                                        Maximum="76"
+                                        StepFrequency="1"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnPillHeightSliderChanged" />
+                                    <TextBlock
+                                        x:Name="PillHeightValueText"
+                                        Grid.Column="2"
+                                        Text="56 px"
+                                        FontSize="11.5"
+                                        Foreground="#A1A1AA"
+                                        Typography.NumeralAlignment="Tabular"
+                                        VerticalAlignment="Center"
+                                        Margin="10,0,0,0" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- TAB 2: CENTRAL -->
+                    <StackPanel x:Name="TabControlPanel" Spacing="10" Visibility="Collapsed">
+
+                        <!-- Ícones e Atalhos da Central -->
+                        <Border Style="{StaticResource IslandSettingsCardStyle}">
+                            <StackPanel Spacing="9">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xF0E2;" FontSize="13" Foreground="#38BDF8" VerticalAlignment="Center" />
+                                    <TextBlock Text="ÍCONES E ATALHOS DA CENTRAL" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="10.5" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Cor dos ícones" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                        <Button x:Name="CtrlIconStyleMultiButton" Content="Colorido" Style="{StaticResource IslandSegmentOptionStyle}" Click="OnSelectCtrlIconStyleClick" Tag="0" />
+                                        <Button x:Name="CtrlIconStyleMonoButton" Content="Neutro" Style="{StaticResource IslandSegmentOptionStyle}" Click="OnSelectCtrlIconStyleClick" Tag="1" />
+                                        <Button x:Name="CtrlIconStyleAccentButton" Content="Destaque" Style="{StaticResource IslandSegmentOptionStyle}" Click="OnSelectCtrlIconStyleClick" Tag="2" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock
+                                    Text="Os controles de Volume e Brilho mantêm seus ícones e cores padrão."
+                                    FontSize="11"
+                                    Foreground="#71717A"
+                                    TextWrapping="Wrap" />
+
+                                <Grid>
+                                    <TextBlock Text="Ocultar texto dos atalhos no pill" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="HideControlShortcutLabelsToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Gravador de voz -->
+                        <Border Style="{StaticResource IslandSettingsCardStyle}">
+                            <StackPanel Spacing="9">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE720;" FontSize="13" Foreground="#F87171" VerticalAlignment="Center" />
+                                    <TextBlock Text="GRAVADOR DE VOZ" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="10.5" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="Pasta para salvar as gravações" FontSize="12.5" Foreground="#F4F4F5" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox
+                                        x:Name="VoiceRecordingPathBox"
+                                        Grid.Column="0"
+                                        Style="{StaticResource IslandTextBoxStyle}"
+                                        PlaceholderText="Documentos\WinIsland\Gravacoes"
+                                        LostFocus="OnVoiceRecordingPathLostFocus" />
+                                    <Button
+                                        Grid.Column="1"
+                                        Content="Procurar"
+                                        Style="{StaticResource IslandChipButtonStyle}"
+                                        Padding="10,6"
+                                        Click="OnBrowseVoiceFolderClick" />
+                                    <Button
+                                        Grid.Column="2"
+                                        Content="Padrão"
+                                        Style="{StaticResource IslandChipButtonStyle}"
+                                        Padding="10,6"
+                                        Click="OnResetVoiceFolderClick" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- TAB 3: EVENTOS -->
+                    <StackPanel x:Name="TabEventsPanel" Spacing="10" Visibility="Collapsed">
+
+                        <Border Style="{StaticResource IslandSettingsCardStyle}">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xEA80;" FontSize="13" Foreground="#FBBF24" VerticalAlignment="Center" />
+                                    <TextBlock Text="EVENTOS DO SISTEMA" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="10.5" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Grid>
+                                    <TextBlock Text="Carregador conectado / desconectado" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="EventPowerToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="Modo economia de energia" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="EventEnergySaverToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="Conexão de internet (Online / Offline)" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="EventInternetToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="Alerta de bateria baixa (≤ 20%)" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="EventLowBatteryToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="Conexão e dispositivos Bluetooth" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="EventBluetoothToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="Saída de áudio alterada" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="EventAudioToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="Não mostrar a ilha durante alerta de status" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <ToggleButton x:Name="HideIslandDuringStatusAlertToggle" Style="{StaticResource IslandToggleStyle}" Click="OnSettingToggleChanged" />
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="Duração dos alertas de status" FontSize="12.5" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Right">
+                                        <Button x:Name="StatusAlert3sButton" Content="3s" Style="{StaticResource IslandSegmentOptionStyle}" Padding="9,3" Click="OnSelectStatusAlertDurationClick" Tag="3" />
+                                        <Button x:Name="StatusAlert5sButton" Content="5s" Style="{StaticResource IslandSegmentOptionStyle}" Padding="9,3" Click="OnSelectStatusAlertDurationClick" Tag="5" />
+                                        <Button x:Name="StatusAlert8sButton" Content="8s" Style="{StaticResource IslandSegmentOptionStyle}" Padding="9,3" Click="OnSelectStatusAlertDurationClick" Tag="8" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>
