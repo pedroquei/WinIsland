@@ -119,7 +119,7 @@
 
                     <Border Grid.Column="0" Style="{StaticResource IslandSettingsCardStyle}" Padding="12">
                         <StackPanel Spacing="6">
-                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE8D6;" FontSize="18" Foreground="#38BDF8" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE8D6;" FontSize="18" Foreground="#38BDF8" HorizontalAlignment="Left" />
                             <TextBlock Text="Mídia ao vivo" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12.5" Foreground="#FFFFFF" />
                             <TextBlock Text="Controles rápidos e cores adaptadas à capa." FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
                         </StackPanel>
@@ -127,7 +127,7 @@
 
                     <Border Grid.Column="1" Style="{StaticResource IslandSettingsCardStyle}" Padding="12">
                         <StackPanel Spacing="6">
-                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xF0E2;" FontSize="18" Foreground="#34D399" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xF0E2;" FontSize="18" Foreground="#34D399" HorizontalAlignment="Left" />
                             <TextBlock Text="Central rápida" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12.5" Foreground="#FFFFFF" />
                             <TextBlock Text="Volume, brilho, captura, áudio e atalhos." FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
                         </StackPanel>
@@ -135,7 +135,7 @@
 
                     <Border Grid.Column="2" Style="{StaticResource IslandSettingsCardStyle}" Padding="12">
                         <StackPanel Spacing="6">
-                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xEA80;" FontSize="18" Foreground="#FBBF24" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xEA80;" FontSize="18" Foreground="#FBBF24" HorizontalAlignment="Left" />
                             <TextBlock Text="Alertas inteligentes" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12.5" Foreground="#FFFFFF" />
                             <TextBlock Text="Notificações, bateria, rede e Bluetooth." FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
                         </StackPanel>

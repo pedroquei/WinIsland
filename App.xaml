@@ -32,6 +32,28 @@
                 <Setter Property="UseLayoutRounding" Value="True" />
             </Style>
 
+            <Style x:Key="PhosphorIconStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource PhosphorFontFamily}" />
+                <Setter Property="TextLineBounds" Value="Full" />
+                <Setter Property="LineStackingStrategy" Value="MaxHeight" />
+                <Setter Property="Padding" Value="3,3,3,3" />
+                <Setter Property="UseLayoutRounding" Value="True" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
+
+            <Style x:Key="FluentIconStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
+                <Setter Property="TextLineBounds" Value="Full" />
+                <Setter Property="LineStackingStrategy" Value="MaxHeight" />
+                <Setter Property="Padding" Value="3,3,3,3" />
+                <Setter Property="UseLayoutRounding" Value="True" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
+
             <!-- Pill icon button style -->
             <Style x:Key="IslandIconButtonStyle" TargetType="Button">
                 <Setter Property="Background" Value="Transparent" />
@@ -68,6 +90,7 @@
                                 <ContentPresenter
                                     HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Margin="0,1,0,2"
                                     Foreground="{TemplateBinding Foreground}" />
                             </Grid>
                         </ControlTemplate>
@@ -122,6 +145,7 @@
                                 <ContentPresenter
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
+                                    Margin="0,1,0,2"
                                     Foreground="{TemplateBinding Foreground}" />
                             </Grid>
                         </ControlTemplate>
@@ -147,6 +171,7 @@
                                 <ContentPresenter
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
+                                    Margin="0,1,0,2"
                                     Foreground="{TemplateBinding Foreground}" />
                             </Grid>
                         </ControlTemplate>
@@ -356,9 +381,42 @@
                 <Setter Property="Foreground" Value="#D4D4D8" />
                 <Setter Property="CornerRadius" Value="10" />
                 <Setter Property="Padding" Value="11,5" />
-                <Setter Property="MinHeight" Value="28" />
+                <Setter Property="MinHeight" Value="30" />
                 <Setter Property="FontFamily" Value="{StaticResource PoppinsMedium}" />
                 <Setter Property="FontSize" Value="11.5" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="RootGrid"
+                                  Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}"
+                                  BorderThickness="{TemplateBinding BorderThickness}"
+                                  CornerRadius="{TemplateBinding CornerRadius}"
+                                  Padding="{TemplateBinding Padding}">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="#26FFFFFF" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="RootGrid.Background" Value="#38FFFFFF" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <ContentPresenter
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Margin="0,1,0,2"
+                                    Foreground="{TemplateBinding Foreground}" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
 
             <!-- Compact dark TextBox inside Settings -->

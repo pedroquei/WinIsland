@@ -42,7 +42,7 @@ public sealed partial class MainWindow : Window
     private const double MediaPillCompactWidth = 324;
     private const double MediaPillCompactHeight = 56;
     private const double MediaPillExpandedWidth = 392;
-    private const double MediaPillExpandedHeight = 176;
+    private const double MediaPillExpandedHeight = 192;
     private const double WeatherPillWidth = 392;
     private const double WeatherDetailsHeight = 148;
     private const double CalendarPillWidth = 344;
@@ -55,7 +55,7 @@ public sealed partial class MainWindow : Window
     private const double SystemEventPillWidth = 326;
     private const double SystemEventPillHeight = 56;
     private const double NotificationPillWidth = 396;
-    private const double NotificationPillHeight = 104;
+    private const double NotificationPillHeight = 114;
 
     private const nuint SubclassId = 1;
     private static MainWindow? _subclassTarget;
@@ -1161,7 +1161,7 @@ public sealed partial class MainWindow : Window
                 if (_isMediaExpanded)
                 {
                     targetW = Math.Clamp(MediaPillExpandedWidth + widthDelta * 0.5, 360.0, 440.0);
-                    targetH = Math.Clamp(MediaPillExpandedHeight + Math.Max(-8.0, heightDelta), 168.0, 210.0);
+                    targetH = Math.Clamp(MediaPillExpandedHeight + Math.Max(-6.0, heightDelta), 186.0, 226.0);
                     bottomCornerRadius = 30;
                 }
                 else
@@ -1646,13 +1646,12 @@ public sealed partial class MainWindow : Window
         RightSatelliteControlIcon.Width = iconPx;
         RightSatelliteControlIcon.Height = iconPx;
 
-        double appIconPx = Math.Clamp(Math.Round(sizeDip * 0.56), 19.0, 25.0);
-        LeftSatelliteDiscIcon.Width = appIconPx;
-        LeftSatelliteDiscIcon.Height = appIconPx;
+        double appIconPx = Math.Clamp(Math.Round(sizeDip * 0.52), 18.0, 23.0);
         LeftSatelliteDiscIcon.FontSize = appIconPx;
         LeftSatelliteAppIcon.Width = appIconPx;
         LeftSatelliteAppIcon.Height = appIconPx;
-        _leftDiscVisual.CenterPoint = new Vector3((float)(appIconPx / 2.0), (float)(appIconPx / 2.0), 0f);
+        double discHalf = (appIconPx + 6.0) / 2.0;
+        _leftDiscVisual.CenterPoint = new Vector3((float)discHalf, (float)discHalf, 0f);
     }
 
     private async Task EnableSatelliteBlurAfterDelayAsync(bool isLeft, int seq, int delayMs)
@@ -2785,7 +2784,7 @@ public sealed partial class MainWindow : Window
         if (style == ControlIconColorStyle.Accent)
         {
             var accentBrush = new SolidColorBrush(effectiveAccent);
-            foreach (FontIcon icon in new[]
+            foreach (TextBlock icon in new[]
             {
                 CtrlIcon1, CtrlIcon2, CtrlIcon3, CtrlIcon4, CtrlVoiceGlyph, CtrlIcon6,
                 CtrlDndGlyph, CtrlIcon8, CtrlIcon9, CtrlIcon10, CtrlIcon11, CtrlIcon12
@@ -2799,7 +2798,7 @@ public sealed partial class MainWindow : Window
         if (style == ControlIconColorStyle.Monochrome)
         {
             var monoBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0xF4, 0xF4, 0xF5));
-            foreach (FontIcon icon in new[]
+            foreach (TextBlock icon in new[]
             {
                 CtrlIcon1, CtrlIcon2, CtrlIcon3, CtrlIcon4, CtrlVoiceGlyph, CtrlIcon6,
                 CtrlDndGlyph, CtrlIcon8, CtrlIcon9, CtrlIcon10, CtrlIcon11, CtrlIcon12
@@ -2932,10 +2931,10 @@ public sealed partial class MainWindow : Window
 
         Color accent = ParseHexColor(weather.AccentHex, Color.FromArgb(0xFF, 0xA1, 0xA1, 0xAA));
         var accentBrush = new SolidColorBrush(accent);
-        ClockWeatherIcon.Glyph = weather.Glyph;
+        ClockWeatherIcon.Text = weather.Glyph;
         ClockWeatherIcon.Foreground = accentBrush;
         ClockWeatherTempText.Text = weather.TemperatureText;
-        ControlHeaderWeatherGlyph.Glyph = weather.Glyph;
+        ControlHeaderWeatherGlyph.Text = weather.Glyph;
         ControlHeaderWeatherGlyph.Foreground = accentBrush;
         ControlHeaderWeatherTempText.Text = weather.TemperatureText;
 
@@ -2944,7 +2943,7 @@ public sealed partial class MainWindow : Window
             : "Clique para adicionar sua localização";
         ToolTipService.SetToolTip(WeatherSummaryPanel, tooltip);
 
-        WeatherDetailIcon.Glyph = weather.Glyph;
+        WeatherDetailIcon.Text = weather.Glyph;
         WeatherDetailIcon.Foreground = accentBrush;
         WeatherDetailTempText.Text = weather.TemperatureText;
         WeatherDetailLocationText.Text = string.IsNullOrWhiteSpace(weather.LocationName)
@@ -2986,7 +2985,7 @@ public sealed partial class MainWindow : Window
 
         SystemEventIconBadge.Background = bgBrush;
         SystemEventIconBadge.BorderBrush = borderBrush;
-        SystemEventIconGlyph.Glyph = alert.Glyph;
+        SystemEventIconGlyph.Text = alert.Glyph;
         SystemEventIconGlyph.Foreground = fgBrush;
 
         if (_settingsService.Current.ShowBorder)
@@ -3645,7 +3644,7 @@ public sealed partial class MainWindow : Window
             {
                 ControlVolumeSlider.Value = volPct;
                 ControlVolumePctText.Text = $"{volPct}%";
-                ControlVolumeGlyph.Glyph = (isMuted || volPct == 0) ? "\uE74F" : "\uE767";
+                ControlVolumeGlyph.Text = (isMuted || volPct == 0) ? "\uE74F" : "\uE767";
             }
         }
         finally
@@ -3828,7 +3827,7 @@ public sealed partial class MainWindow : Window
 
         int pct = Math.Clamp((int)Math.Round(e.NewValue), 0, 100);
         ControlVolumePctText.Text = $"{pct}%";
-        ControlVolumeGlyph.Glyph = pct == 0 ? "\uE74F" : "\uE767";
+        ControlVolumeGlyph.Text = pct == 0 ? "\uE74F" : "\uE767";
         _controlCenterService.TrySetVolume(pct, setMuted: pct > 0 ? false : null);
     }
 
@@ -3849,7 +3848,7 @@ public sealed partial class MainWindow : Window
         if (_controlCenterService.TryToggleMute(out bool muted))
         {
             int vol = (int)Math.Round(ControlVolumeSlider.Value);
-            ControlVolumeGlyph.Glyph = (muted || vol == 0) ? "\uE74F" : "\uE767";
+            ControlVolumeGlyph.Text = (muted || vol == 0) ? "\uE74F" : "\uE767";
         }
     }
 
@@ -4244,8 +4243,8 @@ public sealed partial class MainWindow : Window
         MediaSourceText.Text = media.SourceAppName;
 
         string playGlyph = media.IsPlaying ? "\uE769" : "\uE768";
-        PlayPauseGlyph.Glyph = playGlyph;
-        CompactPlayPauseGlyph.Glyph = playGlyph;
+        PlayPauseGlyph.Text = playGlyph;
+        CompactPlayPauseGlyph.Text = playGlyph;
         EqualizerBars.Visibility = media.IsPlaying ? Visibility.Visible : Visibility.Collapsed;
         PausedIndicatorIcon.Visibility = media.IsPlaying ? Visibility.Collapsed : Visibility.Visible;
 

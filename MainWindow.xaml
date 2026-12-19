@@ -41,16 +41,13 @@
                 IsHitTestVisible="False"
                 Click="OnLeftSatelliteClick"
                 ToolTipService.ToolTip="Voltar para mídia">
-                <Grid Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <FontIcon
+                <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock
                         x:Name="LeftSatelliteDiscIcon"
-                        Width="22"
-                        Height="22"
-                        Glyph="&#xECAC;"
-                        FontSize="22"
-                        Foreground="#E4E4E7"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
+                        Style="{StaticResource PhosphorIconStyle}"
+                        Text="&#xECAC;"
+                        FontSize="20"
+                        Foreground="#E4E4E7" />
                     <Image
                         x:Name="LeftSatelliteAppIcon"
                         Width="22"
@@ -158,11 +155,11 @@
                         x:Name="ClockSummaryPanel"
                         Grid.Column="0"
                         Background="Transparent"
-                        Padding="2,4,8,4"
+                        Padding="2,0,8,0"
                         VerticalAlignment="Center"
                         HorizontalAlignment="Left"
                         ToolTipService.ToolTip="Mini calendário"
-                        Spacing="1">
+                        Spacing="-2">
                         <TextBlock
                             x:Name="ClockHoursMinutesText"
                             Text="14:04"
@@ -198,14 +195,12 @@
                         Padding="6,4,2,4"
                         VerticalAlignment="Center"
                         HorizontalAlignment="Right">
-                        <FontIcon
+                        <TextBlock
                             x:Name="ClockWeatherIcon"
-                            Glyph="&#xE1AA;"
+                            Style="{StaticResource PhosphorIconStyle}"
+                            Text="&#xE1AA;"
                             FontSize="19"
-                            MinWidth="24"
-                            MinHeight="24"
-                            Foreground="#A1A1AA"
-                            VerticalAlignment="Center" />
+                            Foreground="#C4C4CC" />
                         <TextBlock
                             x:Name="ClockWeatherTempText"
                             Text="?"
@@ -253,13 +248,12 @@
                                 </LinearGradientBrush>
                             </Border.Background>
                             <Grid>
-                                <FontIcon
+                                <TextBlock
                                     x:Name="CompactMediaFallbackIcon"
-                                    Glyph="&#xE340;"
+                                    Style="{StaticResource PhosphorIconStyle}"
+                                    Text="&#xE340;"
                                     FontSize="16"
-                                    Foreground="#94A3B8"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center" />
+                                    Foreground="#94A3B8" />
                                 <Image
                                     x:Name="CompactAlbumArtImage"
                                     Stretch="UniformToFill"
@@ -271,7 +265,7 @@
                         <Grid
                             x:Name="CompactMediaTitleViewport"
                             Grid.Column="1"
-                            Height="22"
+                            Height="28"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Center"
                             SizeChanged="OnCompactMediaTitleViewportSizeChanged">
@@ -283,7 +277,7 @@
                                     x:Name="CompactMediaTitleTrack"
                                     Canvas.Left="0"
                                     Canvas.Top="0"
-                                    Height="22"
+                                    Height="28"
                                     Orientation="Horizontal"
                                     VerticalAlignment="Center">
                                     <TextBlock
@@ -324,7 +318,7 @@
                                 Height="28"
                                 Click="OnPreviousClick"
                                 ToolTipService.ToolTip="Anterior">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE892;" FontSize="13" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE892;" FontSize="13" />
                             </Button>
 
                             <Button
@@ -335,7 +329,7 @@
                                 CornerRadius="16"
                                 Click="OnPlayPauseClick"
                                 ToolTipService.ToolTip="Reproduzir / Pausar">
-                                <FontIcon x:Name="CompactPlayPauseGlyph" FontFamily="Segoe Fluent Icons" Glyph="&#xE769;" FontSize="13" />
+                                <TextBlock x:Name="CompactPlayPauseGlyph" Style="{StaticResource FluentIconStyle}" Text="&#xE769;" FontSize="13" />
                             </Button>
 
                             <Button
@@ -345,7 +339,7 @@
                                 Height="28"
                                 Click="OnNextClick"
                                 ToolTipService.ToolTip="Próxima">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE893;" FontSize="13" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE893;" FontSize="13" />
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -388,13 +382,12 @@
                                     </LinearGradientBrush>
                                 </Border.Background>
                                 <Grid>
-                                    <FontIcon
+                                    <TextBlock
                                         x:Name="MediaFallbackIcon"
-                                        Glyph="&#xE340;"
+                                        Style="{StaticResource PhosphorIconStyle}"
+                                        Text="&#xE340;"
                                         FontSize="22"
-                                        Foreground="#94A3B8"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center" />
+                                        Foreground="#94A3B8" />
                                     <Image
                                         x:Name="AlbumArtImage"
                                         Stretch="UniformToFill"
@@ -403,10 +396,10 @@
                             </Border>
 
                             <!-- Track title (auto-marquee when long) / artist / source -->
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
                                 <Grid
                                     x:Name="MediaTitleViewport"
-                                    Height="24"
+                                    Height="26"
                                     HorizontalAlignment="Stretch"
                                     SizeChanged="OnMediaTitleViewportSizeChanged">
                                     <Grid.Clip>
@@ -417,7 +410,7 @@
                                             x:Name="MediaTitleTrack"
                                             Canvas.Left="0"
                                             Canvas.Top="0"
-                                            Height="24"
+                                            Height="26"
                                             Orientation="Horizontal"
                                             VerticalAlignment="Center">
                                             <TextBlock
@@ -448,7 +441,7 @@
                                     x:Name="MediaArtistText"
                                     Text=""
                                     FontSize="12"
-                                    Foreground="#A1A1AA"
+                                    Foreground="#D4D4D8"
                                     TextWrapping="NoWrap"
                                     TextTrimming="CharacterEllipsis" />
                                 <TextBlock
@@ -456,7 +449,6 @@
                                     Text="Windows"
                                     FontFamily="{StaticResource PoppinsMedium}"
                                     FontSize="12"
-                                    Padding="0,0,0,1"
                                     Foreground="#60A5FA"
                                     TextWrapping="NoWrap"
                                     TextTrimming="CharacterEllipsis" />
@@ -475,19 +467,18 @@
                                     <Border x:Name="EqBar3" Width="2.8" Height="20" CornerRadius="1.4" Background="#34D399" VerticalAlignment="Center" />
                                     <Border x:Name="EqBar4" Width="2.8" Height="20" CornerRadius="1.4" Background="#10B981" VerticalAlignment="Center" />
                                 </StackPanel>
-                                <FontIcon
+                                <TextBlock
                                     x:Name="PausedIndicatorIcon"
-                                    Glyph="&#xE39E;"
-                                    FontSize="15"
-                                    Foreground="#71717A"
-                                    Visibility="Collapsed"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center" />
+                                    Style="{StaticResource FluentIconStyle}"
+                                    Text="&#xE769;"
+                                    FontSize="13"
+                                    Foreground="#D4D4D8"
+                                    Visibility="Collapsed" />
                             </Grid>
                         </Grid>
 
                         <!-- Middle row: Smoothly animated playback progress line + elapsed / total time -->
-                        <Grid Grid.Row="1" Margin="0,8,0,4" RowSpacing="3">
+                        <Grid Grid.Row="1" Margin="0,6,0,2" RowSpacing="2">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="14" />
                                 <RowDefinition Height="Auto" />
@@ -527,20 +518,22 @@
                                     IsHitTestVisible="False" />
                             </Grid>
 
-                            <Grid Grid.Row="1">
+                            <Grid Grid.Row="1" MinHeight="20">
                                 <TextBlock
                                     x:Name="MediaElapsedText"
                                     Text="0:00"
-                                    FontSize="10.5"
-                                    Foreground="#A1A1AA"
+                                    FontSize="11"
+                                    Foreground="#D4D4D8"
                                     Typography.NumeralAlignment="Tabular"
+                                    VerticalAlignment="Center"
                                     HorizontalAlignment="Left" />
                                 <TextBlock
                                     x:Name="MediaDurationText"
                                     Text="0:00"
-                                    FontSize="10.5"
-                                    Foreground="#A1A1AA"
+                                    FontSize="11"
+                                    Foreground="#D4D4D8"
                                     Typography.NumeralAlignment="Tabular"
+                                    VerticalAlignment="Center"
                                     HorizontalAlignment="Right" />
                             </Grid>
                         </Grid>
@@ -557,7 +550,7 @@
                                 Style="{StaticResource IslandIconButtonStyle}"
                                 Click="OnPreviousClick"
                                 ToolTipService.ToolTip="Anterior">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE892;" FontSize="14" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE892;" FontSize="14" />
                             </Button>
 
                             <Button
@@ -565,7 +558,7 @@
                                 Style="{StaticResource IslandPrimaryButtonStyle}"
                                 Click="OnPlayPauseClick"
                                 ToolTipService.ToolTip="Reproduzir / Pausar">
-                                <FontIcon x:Name="PlayPauseGlyph" FontFamily="Segoe Fluent Icons" Glyph="&#xE769;" FontSize="15" />
+                                <TextBlock x:Name="PlayPauseGlyph" Style="{StaticResource FluentIconStyle}" Text="&#xE769;" FontSize="15" />
                             </Button>
 
                             <Button
@@ -573,7 +566,7 @@
                                 Style="{StaticResource IslandIconButtonStyle}"
                                 Click="OnNextClick"
                                 ToolTipService.ToolTip="Próxima">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE893;" FontSize="14" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE893;" FontSize="14" />
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -607,14 +600,12 @@
                                 Orientation="Horizontal"
                                 Spacing="10"
                                 VerticalAlignment="Center">
-                                <FontIcon
+                                <TextBlock
                                     x:Name="WeatherDetailIcon"
-                                    Glyph="&#xE1AA;"
-                                    FontSize="30"
-                                    MinWidth="36"
-                                    MinHeight="36"
-                                    Foreground="#FBBF24"
-                                    VerticalAlignment="Center" />
+                                    Style="{StaticResource PhosphorIconStyle}"
+                                    Text="&#xE1AA;"
+                                    FontSize="28"
+                                    Foreground="#FBBF24" />
                                 <TextBlock
                                     x:Name="WeatherDetailTempText"
                                     Text="26°"
@@ -638,7 +629,7 @@
                                     x:Name="WeatherDetailConditionText"
                                     Text="Céu limpo"
                                     FontSize="11.5"
-                                    Foreground="#A1A1AA"
+                                    Foreground="#D4D4D8"
                                     TextWrapping="NoWrap"
                                     TextTrimming="CharacterEllipsis" />
                             </StackPanel>
@@ -651,7 +642,7 @@
                                     Height="28"
                                     Click="OnWeatherEditLocationClick"
                                     ToolTipService.ToolTip="Alterar localização">
-                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE70F;" FontSize="12.5" Foreground="#A1A1AA" />
+                                    <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE70F;" FontSize="12.5" Foreground="#D4D4D8" />
                                 </Button>
                                 <Button
                                     x:Name="WeatherCloseButton"
@@ -660,7 +651,7 @@
                                     Height="28"
                                     Click="OnWeatherCloseClick"
                                     ToolTipService.ToolTip="Fechar e voltar ao relógio">
-                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
+                                    <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" />
                                 </Button>
                             </StackPanel>
                         </Grid>
@@ -682,26 +673,26 @@
                                 </Grid.ColumnDefinitions>
 
                                 <!-- Rain probability % (icon + % only) -->
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Possibilidade de chuva">
-                                    <FontIcon Glyph="&#xE1B4;" FontSize="15" Foreground="#38BDF8" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Possibilidade de chuva">
+                                    <TextBlock Style="{StaticResource PhosphorIconStyle}" Padding="2" Text="&#xE1B4;" FontSize="15" Foreground="#38BDF8" />
                                     <TextBlock x:Name="WeatherDetailRainText" Text="0%" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" Foreground="#F4F4F5" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <!-- Min / Max temperature -->
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Mínima / Máxima">
-                                    <FontIcon Glyph="&#xE5CC;" FontSize="14" Foreground="#FBBF24" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Mínima / Máxima">
+                                    <TextBlock Style="{StaticResource PhosphorIconStyle}" Padding="2" Text="&#xE5CC;" FontSize="14" Foreground="#FBBF24" />
                                     <TextBlock x:Name="WeatherDetailMinMaxText" Text="22° / 31°" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" Foreground="#E4E4E7" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <!-- Humidity % -->
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Umidade">
-                                    <FontIcon Glyph="&#xE210;" FontSize="14" Foreground="#60A5FA" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Umidade">
+                                    <TextBlock Style="{StaticResource PhosphorIconStyle}" Padding="2" Text="&#xE210;" FontSize="14" Foreground="#60A5FA" />
                                     <TextBlock x:Name="WeatherDetailHumidityText" Text="55%" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" Foreground="#E4E4E7" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <!-- Wind speed -->
-                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Vento">
-                                    <FontIcon Glyph="&#xE5D2;" FontSize="14" Foreground="#CBD5E1" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Vento">
+                                    <TextBlock Style="{StaticResource PhosphorIconStyle}" Padding="2" Text="&#xE5D2;" FontSize="14" Foreground="#CBD5E1" />
                                     <TextBlock x:Name="WeatherDetailWindText" Text="10 km/h" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" Foreground="#E4E4E7" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Grid>
@@ -715,7 +706,7 @@
                         Visibility="Collapsed">
                         <Grid>
                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <FontIcon Glyph="&#xE316;" FontSize="14" Foreground="#38BDF8" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource PhosphorIconStyle}" Padding="2" Text="&#xE316;" FontSize="14" Foreground="#38BDF8" />
                                 <TextBlock
                                     x:Name="WeatherSearchTitleText"
                                     Text="Adicionar localização"
@@ -731,7 +722,7 @@
                                 HorizontalAlignment="Right"
                                 Click="OnWeatherCloseClick"
                                 ToolTipService.ToolTip="Fechar">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" />
                             </Button>
                         </Grid>
 
@@ -761,7 +752,7 @@
                                 Padding="11,0"
                                 Click="OnPillWeatherSaveClick"
                                 ToolTipService.ToolTip="Salvar cidade">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE721;" FontSize="13" Foreground="#E4E4E7" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE721;" FontSize="13" Foreground="#E4E4E7" />
                             </Button>
                         </Grid>
 
@@ -825,7 +816,7 @@
                                 Style="{StaticResource IslandIconButtonStyle}"
                                 Click="OnCalendarPrevMonthClick"
                                 ToolTipService.ToolTip="Mês anterior">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE76B;" FontSize="11" Foreground="#E4E4E7" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE76B;" FontSize="11" Foreground="#E4E4E7" />
                             </Button>
                             <Button
                                 x:Name="CalendarMonthResetButton"
@@ -851,7 +842,7 @@
                                 Style="{StaticResource IslandIconButtonStyle}"
                                 Click="OnCalendarNextMonthClick"
                                 ToolTipService.ToolTip="Próximo mês">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE76C;" FontSize="11" Foreground="#E4E4E7" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE76C;" FontSize="11" Foreground="#E4E4E7" />
                             </Button>
                         </StackPanel>
 
@@ -864,7 +855,7 @@
                             Style="{StaticResource IslandIconButtonStyle}"
                             Click="OnCalendarCloseClick"
                             ToolTipService.ToolTip="Fechar calendário">
-                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
+                            <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" Padding="2" />
                         </Button>
                     </Grid>
 
@@ -944,8 +935,8 @@
                                 Background="#14FFFFFF"
                                 BorderBrush="#1EFFFFFF"
                                 BorderThickness="1"
-                                CornerRadius="10"
-                                Padding="9,4"
+                                CornerRadius="11"
+                                Padding="10,4,10,5"
                                 Click="OnControlHeaderClockClick"
                                 ToolTipService.ToolTip="Mini calendário">
                                 <TextBlock
@@ -963,19 +954,18 @@
                                 Background="#14FFFFFF"
                                 BorderBrush="#1EFFFFFF"
                                 BorderThickness="1"
-                                CornerRadius="10"
-                                Padding="9,4"
+                                CornerRadius="11"
+                                Padding="10,4,10,5"
                                 Click="OnControlHeaderWeatherClick"
                                 ToolTipService.ToolTip="Detalhes do clima">
-                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                                    <FontIcon
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock
                                         x:Name="ControlHeaderWeatherGlyph"
-                                        Glyph="&#xE1AA;"
-                                        FontSize="13.5"
-                                        MinWidth="17"
-                                        MinHeight="17"
-                                        Foreground="#A1A1AA"
-                                        VerticalAlignment="Center" />
+                                        Style="{StaticResource PhosphorIconStyle}"
+                                        Padding="2,2,2,2"
+                                        Text="&#xE1AA;"
+                                        FontSize="14"
+                                        Foreground="#A1A1AA" />
                                     <TextBlock
                                         x:Name="ControlHeaderWeatherTempText"
                                         Text="?"
@@ -1017,7 +1007,7 @@
                                 Style="{StaticResource IslandIconButtonStyle}"
                                 Click="OnControlPagePrevClick"
                                 ToolTipService.ToolTip="Página anterior">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE76B;" FontSize="10.5" Foreground="#A1A1AA" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE76B;" FontSize="10.5" Foreground="#D4D4D8" />
                             </Button>
                             <Ellipse x:Name="ControlPageDot1" Width="6" Height="6" Fill="#FFFFFF" VerticalAlignment="Center" />
                             <Ellipse x:Name="ControlPageDot2" Width="6" Height="6" Fill="#45FFFFFF" VerticalAlignment="Center" />
@@ -1029,7 +1019,7 @@
                                 Style="{StaticResource IslandIconButtonStyle}"
                                 Click="OnControlPageNextClick"
                                 ToolTipService.ToolTip="Próxima página">
-                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE76C;" FontSize="10.5" Foreground="#A1A1AA" />
+                                <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE76C;" FontSize="10.5" Foreground="#D4D4D8" />
                             </Button>
                         </StackPanel>
 
@@ -1042,7 +1032,7 @@
                             Style="{StaticResource IslandIconButtonStyle}"
                             Click="OnControlCenterCloseClick"
                             ToolTipService.ToolTip="Fechar central">
-                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
+                            <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" />
                         </Button>
                     </Grid>
 
@@ -1076,10 +1066,10 @@
                                     Style="{StaticResource IslandIconButtonStyle}"
                                     Click="OnControlMuteClick"
                                     ToolTipService.ToolTip="Silenciar / Ativar som">
-                                    <FontIcon
+                                    <TextBlock
                                         x:Name="ControlVolumeGlyph"
-                                        FontFamily="Segoe Fluent Icons"
-                                        Glyph="&#xE767;"
+                                        Style="{StaticResource FluentIconStyle}"
+                                        Text="&#xE767;"
                                         FontSize="14"
                                         Foreground="#E4E4E7" />
                                 </Button>
@@ -1097,7 +1087,7 @@
                                     Text="50%"
                                     FontSize="10.5"
                                     FontFamily="{StaticResource PoppinsMedium}"
-                                    Foreground="#A1A1AA"
+                                    Foreground="#D4D4D8"
                                     Typography.NumeralAlignment="Tabular"
                                     VerticalAlignment="Center" />
                             </Grid>
@@ -1118,14 +1108,13 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <FontIcon
+                                <TextBlock
                                     Grid.Column="0"
-                                    FontFamily="Segoe Fluent Icons"
-                                    Glyph="&#xE706;"
+                                    Style="{StaticResource FluentIconStyle}"
+                                    Text="&#xE706;"
                                     FontSize="14"
                                     Foreground="#FBBF24"
-                                    Margin="5,0,4,0"
-                                    VerticalAlignment="Center" />
+                                    Margin="3,0,2,0" />
                                 <Slider
                                     x:Name="ControlBrightnessSlider"
                                     Grid.Column="1"
@@ -1140,7 +1129,7 @@
                                     Text="75%"
                                     FontSize="10.5"
                                     FontFamily="{StaticResource PoppinsMedium}"
-                                    Foreground="#A1A1AA"
+                                    Foreground="#D4D4D8"
                                     Typography.NumeralAlignment="Tabular"
                                     VerticalAlignment="Center" />
                             </Grid>
@@ -1163,44 +1152,44 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <Button Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlClipboardClick" ToolTipService.ToolTip="Área de transferência (Win+V)">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon1" FontFamily="Segoe Fluent Icons" Glyph="&#xE77F;" FontSize="16" Foreground="#38BDF8" HorizontalAlignment="Center" />
+                        <Button Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlClipboardClick" ToolTipService.ToolTip="Área de transferência (Win+V)">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon1" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE77F;" FontSize="16" Foreground="#38BDF8" />
                                 <TextBlock x:Name="CtrlLabel1" Text="Área transf." FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlClockAppClick" ToolTipService.ToolTip="Abrir Relógio do Windows (Cronômetro/Timer)">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon2" FontFamily="Segoe Fluent Icons" Glyph="&#xE916;" FontSize="16" Foreground="#34D399" HorizontalAlignment="Center" />
+                        <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlClockAppClick" ToolTipService.ToolTip="Abrir Relógio do Windows (Cronômetro/Timer)">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon2" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE916;" FontSize="16" Foreground="#34D399" />
                                 <TextBlock x:Name="CtrlLabel2" Text="Relógio" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlCalculatorClick" ToolTipService.ToolTip="Abrir Calculadora">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon3" FontFamily="Segoe Fluent Icons" Glyph="&#xE8EF;" FontSize="16" Foreground="#A78BFA" HorizontalAlignment="Center" />
+                        <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlCalculatorClick" ToolTipService.ToolTip="Abrir Calculadora">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon3" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE8EF;" FontSize="16" Foreground="#A78BFA" />
                                 <TextBlock x:Name="CtrlLabel3" Text="Calculadora" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlPrintClick" ToolTipService.ToolTip="Capturar tela">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon4" FontFamily="Segoe Fluent Icons" Glyph="&#xE722;" FontSize="16" Foreground="#F472B6" HorizontalAlignment="Center" />
+                        <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlPrintClick" ToolTipService.ToolTip="Capturar tela">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon4" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE722;" FontSize="16" Foreground="#F472B6" />
                                 <TextBlock x:Name="CtrlLabel4" Text="Print" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button x:Name="CtrlVoiceButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlVoiceClick" ToolTipService.ToolTip="Gravar áudio do microfone">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlVoiceGlyph" FontFamily="Segoe Fluent Icons" Glyph="&#xE720;" FontSize="16" Foreground="#F87171" HorizontalAlignment="Center" />
+                        <Button x:Name="CtrlVoiceButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlVoiceClick" ToolTipService.ToolTip="Gravar áudio do microfone">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlVoiceGlyph" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE720;" FontSize="16" Foreground="#F87171" />
                                 <TextBlock x:Name="CtrlLabel5" Text="Gravar voz" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlLockClick" ToolTipService.ToolTip="Bloquear computador">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon6" FontFamily="Segoe Fluent Icons" Glyph="&#xE72E;" FontSize="16" Foreground="#FBBF24" HorizontalAlignment="Center" />
+                        <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlLockClick" ToolTipService.ToolTip="Bloquear computador">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon6" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE72E;" FontSize="16" Foreground="#FBBF24" />
                                 <TextBlock x:Name="CtrlLabel6" Text="Bloquear" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
@@ -1223,44 +1212,44 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
 
-                        <Button x:Name="CtrlDndButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlDndClick" ToolTipService.ToolTip="Silenciar notificações na ilha">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlDndGlyph" FontFamily="Segoe Fluent Icons" Glyph="&#xE7ED;" FontSize="16" Foreground="#A78BFA" HorizontalAlignment="Center" />
+                        <Button x:Name="CtrlDndButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlDndClick" ToolTipService.ToolTip="Silenciar notificações na ilha">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlDndGlyph" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE7ED;" FontSize="16" Foreground="#A78BFA" />
                                 <TextBlock x:Name="CtrlLabel7" Text="Não perturbe" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlWifiClick" ToolTipService.ToolTip="Configurações de Wi-Fi">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon8" FontFamily="Segoe Fluent Icons" Glyph="&#xE701;" FontSize="16" Foreground="#38BDF8" HorizontalAlignment="Center" />
+                        <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlWifiClick" ToolTipService.ToolTip="Configurações de Wi-Fi">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon8" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE701;" FontSize="16" Foreground="#38BDF8" />
                                 <TextBlock x:Name="CtrlLabel8" Text="Wi-Fi" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlBluetoothClick" ToolTipService.ToolTip="Dispositivos Bluetooth">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon9" FontFamily="Segoe Fluent Icons" Glyph="&#xE702;" FontSize="16" Foreground="#60A5FA" HorizontalAlignment="Center" />
+                        <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlBluetoothClick" ToolTipService.ToolTip="Dispositivos Bluetooth">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon9" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE702;" FontSize="16" Foreground="#60A5FA" />
                                 <TextBlock x:Name="CtrlLabel9" Text="Bluetooth" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlAudioOutputClick" ToolTipService.ToolTip="Saída de áudio do Windows">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon10" FontFamily="Segoe Fluent Icons" Glyph="&#xE7F5;" FontSize="16" Foreground="#34D399" HorizontalAlignment="Center" />
+                        <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlAudioOutputClick" ToolTipService.ToolTip="Saída de áudio do Windows">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon10" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE7F5;" FontSize="16" Foreground="#34D399" />
                                 <TextBlock x:Name="CtrlLabel10" Text="Saída áudio" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlRecordingsFolderClick" ToolTipService.ToolTip="Abrir pasta de gravações">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon11" FontFamily="Segoe Fluent Icons" Glyph="&#xE8B7;" FontSize="16" Foreground="#FBBF24" HorizontalAlignment="Center" />
+                        <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlRecordingsFolderClick" ToolTipService.ToolTip="Abrir pasta de gravações">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon11" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE8B7;" FontSize="16" Foreground="#FBBF24" />
                                 <TextBlock x:Name="CtrlLabel11" Text="Gravações" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
-                        <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6" Click="OnCtrlSettingsClick" ToolTipService.ToolTip="Abrir configurações do WinIsland">
-                            <StackPanel Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <FontIcon x:Name="CtrlIcon12" FontFamily="Segoe Fluent Icons" Glyph="&#xE713;" FontSize="16" Foreground="#CBD5E1" HorizontalAlignment="Center" />
+                        <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlSettingsClick" ToolTipService.ToolTip="Abrir configurações do WinIsland">
+                            <StackPanel Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock x:Name="CtrlIcon12" Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE713;" FontSize="16" Foreground="#CBD5E1" />
                                 <TextBlock x:Name="CtrlLabel12" Text="Ajustes" FontSize="10.5" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
@@ -1290,13 +1279,12 @@
                         BorderThickness="1"
                         VerticalAlignment="Center">
                         <Grid>
-                            <FontIcon
+                            <TextBlock
                                 x:Name="NotificationFallbackIcon"
-                                Glyph="&#xE0CE;"
+                                Style="{StaticResource PhosphorIconStyle}"
+                                Text="&#xE0CE;"
                                 FontSize="19"
-                                Foreground="#60A5FA"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center" />
+                                Foreground="#60A5FA" />
                             <Image
                                 x:Name="NotificationLogoImage"
                                 Stretch="Uniform"
@@ -1345,7 +1333,7 @@
                         VerticalAlignment="Top"
                         Click="OnDismissNotificationClick"
                         ToolTipService.ToolTip="Fechar">
-                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
+                        <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" />
                     </Button>
                 </Grid>
 
@@ -1392,15 +1380,12 @@
                     BorderBrush="#6634D399"
                     BorderThickness="1.5"
                     VerticalAlignment="Center">
-                    <FontIcon
+                    <TextBlock
                         x:Name="SystemEventIconGlyph"
-                        Glyph="&#xE2DE;"
-                        FontSize="18"
-                        MinWidth="22"
-                        MinHeight="22"
-                        Foreground="#34D399"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center" />
+                        Style="{StaticResource PhosphorIconStyle}"
+                        Text="&#xE2DE;"
+                        FontSize="17"
+                        Foreground="#34D399" />
                 </Border>
 
                 <!-- Event Title + Subtitle -->
