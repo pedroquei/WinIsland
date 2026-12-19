@@ -202,6 +202,8 @@
                             x:Name="ClockWeatherIcon"
                             Glyph="&#xE1AA;"
                             FontSize="19"
+                            MinWidth="24"
+                            MinHeight="24"
                             Foreground="#A1A1AA"
                             VerticalAlignment="Center" />
                         <TextBlock
@@ -322,7 +324,7 @@
                                 Height="28"
                                 Click="OnPreviousClick"
                                 ToolTipService.ToolTip="Anterior">
-                                <FontIcon Glyph="&#xE5A4;" FontSize="14" />
+                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE892;" FontSize="13" />
                             </Button>
 
                             <Button
@@ -333,7 +335,7 @@
                                 CornerRadius="16"
                                 Click="OnPlayPauseClick"
                                 ToolTipService.ToolTip="Reproduzir / Pausar">
-                                <FontIcon x:Name="CompactPlayPauseGlyph" Glyph="&#xE39E;" FontSize="14" />
+                                <FontIcon x:Name="CompactPlayPauseGlyph" FontFamily="Segoe Fluent Icons" Glyph="&#xE769;" FontSize="13" />
                             </Button>
 
                             <Button
@@ -343,7 +345,7 @@
                                 Height="28"
                                 Click="OnNextClick"
                                 ToolTipService.ToolTip="Próxima">
-                                <FontIcon Glyph="&#xE5A6;" FontSize="14" />
+                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE893;" FontSize="13" />
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -555,7 +557,7 @@
                                 Style="{StaticResource IslandIconButtonStyle}"
                                 Click="OnPreviousClick"
                                 ToolTipService.ToolTip="Anterior">
-                                <FontIcon Glyph="&#xE5A4;" FontSize="15" />
+                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE892;" FontSize="14" />
                             </Button>
 
                             <Button
@@ -563,7 +565,7 @@
                                 Style="{StaticResource IslandPrimaryButtonStyle}"
                                 Click="OnPlayPauseClick"
                                 ToolTipService.ToolTip="Reproduzir / Pausar">
-                                <FontIcon x:Name="PlayPauseGlyph" Glyph="&#xE39E;" FontSize="16" />
+                                <FontIcon x:Name="PlayPauseGlyph" FontFamily="Segoe Fluent Icons" Glyph="&#xE769;" FontSize="15" />
                             </Button>
 
                             <Button
@@ -571,7 +573,7 @@
                                 Style="{StaticResource IslandIconButtonStyle}"
                                 Click="OnNextClick"
                                 ToolTipService.ToolTip="Próxima">
-                                <FontIcon Glyph="&#xE5A6;" FontSize="15" />
+                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE893;" FontSize="14" />
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -609,6 +611,8 @@
                                     x:Name="WeatherDetailIcon"
                                     Glyph="&#xE1AA;"
                                     FontSize="30"
+                                    MinWidth="36"
+                                    MinHeight="36"
                                     Foreground="#FBBF24"
                                     VerticalAlignment="Center" />
                                 <TextBlock
@@ -647,7 +651,7 @@
                                     Height="28"
                                     Click="OnWeatherEditLocationClick"
                                     ToolTipService.ToolTip="Alterar localização">
-                                    <FontIcon Glyph="&#xE3B4;" FontSize="13" Foreground="#A1A1AA" />
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE70F;" FontSize="12.5" Foreground="#A1A1AA" />
                                 </Button>
                                 <Button
                                     x:Name="WeatherCloseButton"
@@ -656,7 +660,7 @@
                                     Height="28"
                                     Click="OnWeatherCloseClick"
                                     ToolTipService.ToolTip="Fechar e voltar ao relógio">
-                                    <FontIcon Glyph="&#xE4F6;" FontSize="13" Foreground="#A1A1AA" />
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
                                 </Button>
                             </StackPanel>
                         </Grid>
@@ -727,7 +731,7 @@
                                 HorizontalAlignment="Right"
                                 Click="OnWeatherCloseClick"
                                 ToolTipService.ToolTip="Fechar">
-                                <FontIcon Glyph="&#xE4F6;" FontSize="13" Foreground="#A1A1AA" />
+                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
                             </Button>
                         </Grid>
 
@@ -753,11 +757,11 @@
                                 x:Name="PillWeatherSearchButton"
                                 Grid.Column="1"
                                 Style="{StaticResource IslandChipButtonStyle}"
-                                Height="32"
+                                Height="34"
                                 Padding="11,0"
                                 Click="OnPillWeatherSaveClick"
                                 ToolTipService.ToolTip="Salvar cidade">
-                                <FontIcon Glyph="&#xE30C;" FontSize="14" Foreground="#E4E4E7" />
+                                <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE721;" FontSize="13" Foreground="#E4E4E7" />
                             </Button>
                         </Grid>
 
@@ -860,7 +864,7 @@
                             Style="{StaticResource IslandIconButtonStyle}"
                             Click="OnCalendarCloseClick"
                             ToolTipService.ToolTip="Fechar calendário">
-                            <FontIcon Glyph="&#xE4F6;" FontSize="12.5" Foreground="#A1A1AA" />
+                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
                         </Button>
                     </Grid>
 
@@ -941,7 +945,7 @@
                                 BorderBrush="#1EFFFFFF"
                                 BorderThickness="1"
                                 CornerRadius="10"
-                                Padding="9,3"
+                                Padding="9,4"
                                 Click="OnControlHeaderClockClick"
                                 ToolTipService.ToolTip="Mini calendário">
                                 <TextBlock
@@ -960,14 +964,16 @@
                                 BorderBrush="#1EFFFFFF"
                                 BorderThickness="1"
                                 CornerRadius="10"
-                                Padding="9,3"
+                                Padding="9,4"
                                 Click="OnControlHeaderWeatherClick"
                                 ToolTipService.ToolTip="Detalhes do clima">
                                 <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                                     <FontIcon
                                         x:Name="ControlHeaderWeatherGlyph"
                                         Glyph="&#xE1AA;"
-                                        FontSize="13"
+                                        FontSize="13.5"
+                                        MinWidth="17"
+                                        MinHeight="17"
                                         Foreground="#A1A1AA"
                                         VerticalAlignment="Center" />
                                     <TextBlock
@@ -1036,7 +1042,7 @@
                             Style="{StaticResource IslandIconButtonStyle}"
                             Click="OnControlCenterCloseClick"
                             ToolTipService.ToolTip="Fechar central">
-                            <FontIcon Glyph="&#xE4F6;" FontSize="12.5" Foreground="#A1A1AA" />
+                            <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
                         </Button>
                     </Grid>
 
@@ -1339,7 +1345,7 @@
                         VerticalAlignment="Top"
                         Click="OnDismissNotificationClick"
                         ToolTipService.ToolTip="Fechar">
-                        <FontIcon Glyph="&#xE4F6;" FontSize="12" Foreground="#A1A1AA" />
+                        <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE711;" FontSize="11.5" Foreground="#A1A1AA" />
                     </Button>
                 </Grid>
 
@@ -1390,6 +1396,8 @@
                         x:Name="SystemEventIconGlyph"
                         Glyph="&#xE2DE;"
                         FontSize="18"
+                        MinWidth="22"
+                        MinHeight="22"
                         Foreground="#34D399"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center" />

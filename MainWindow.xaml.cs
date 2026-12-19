@@ -4243,7 +4243,7 @@ public sealed partial class MainWindow : Window
         MediaArtistText.Text = string.IsNullOrEmpty(media.Artist) ? media.SourceAppName : media.Artist;
         MediaSourceText.Text = media.SourceAppName;
 
-        string playGlyph = media.IsPlaying ? "\uE39E" : "\uE3D0";
+        string playGlyph = media.IsPlaying ? "\uE769" : "\uE768";
         PlayPauseGlyph.Glyph = playGlyph;
         CompactPlayPauseGlyph.Glyph = playGlyph;
         EqualizerBars.Visibility = media.IsPlaying ? Visibility.Visible : Visibility.Collapsed;

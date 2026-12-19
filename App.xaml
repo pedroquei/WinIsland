@@ -15,17 +15,21 @@
             <SolidColorBrush x:Key="WindowCaptionBackgroundDisabled" Color="Transparent" />
             <FontFamily x:Key="PhosphorFontFamily">ms-appx:///Assets/Fonts/Phosphor.ttf#Phosphor</FontFamily>
             <FontFamily x:Key="PoppinsRegular">ms-appx:///Assets/Fonts/Poppins-Regular.ttf#Poppins</FontFamily>
-            <FontFamily x:Key="PoppinsMedium">ms-appx:///Assets/Fonts/Poppins-Medium.ttf#Poppins Medium</FontFamily>
-            <FontFamily x:Key="PoppinsSemiBold">ms-appx:///Assets/Fonts/Poppins-SemiBold.ttf#Poppins SemiBold</FontFamily>
+            <FontFamily x:Key="PoppinsMedium">ms-appx:///Assets/Fonts/Poppins-Medium.ttf#Poppins</FontFamily>
+            <FontFamily x:Key="PoppinsSemiBold">ms-appx:///Assets/Fonts/Poppins-SemiBold.ttf#Poppins</FontFamily>
             <FontFamily x:Key="PoppinsBold">ms-appx:///Assets/Fonts/Poppins-Bold.ttf#Poppins</FontFamily>
             <FontFamily x:Key="ContentControlThemeFontFamily">ms-appx:///Assets/Fonts/Poppins-Regular.ttf#Poppins</FontFamily>
 
             <Style TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource PoppinsRegular}" />
+                <Setter Property="TextLineBounds" Value="Full" />
+                <Setter Property="LineStackingStrategy" Value="MaxHeight" />
+                <Setter Property="Padding" Value="0,1,0,2" />
             </Style>
 
             <Style TargetType="FontIcon">
                 <Setter Property="FontFamily" Value="{StaticResource PhosphorFontFamily}" />
+                <Setter Property="UseLayoutRounding" Value="True" />
             </Style>
 
             <!-- Pill icon button style -->
@@ -87,8 +91,8 @@
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Foreground" Value="#E4E4E7" />
                 <Setter Property="CornerRadius" Value="11" />
-                <Setter Property="Padding" Value="8,3" />
-                <Setter Property="MinHeight" Value="22" />
+                <Setter Property="Padding" Value="10,5" />
+                <Setter Property="MinHeight" Value="28" />
                 <Setter Property="FontFamily" Value="{StaticResource PoppinsMedium}" />
                 <Setter Property="FontSize" Value="11" />
                 <Setter Property="Template">
@@ -351,8 +355,8 @@
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Foreground" Value="#D4D4D8" />
                 <Setter Property="CornerRadius" Value="10" />
-                <Setter Property="Padding" Value="10,4" />
-                <Setter Property="MinHeight" Value="26" />
+                <Setter Property="Padding" Value="11,5" />
+                <Setter Property="MinHeight" Value="28" />
                 <Setter Property="FontFamily" Value="{StaticResource PoppinsMedium}" />
                 <Setter Property="FontSize" Value="11.5" />
             </Style>
@@ -365,8 +369,8 @@
                 <Setter Property="Foreground" Value="#F4F4F5" />
                 <Setter Property="PlaceholderForeground" Value="#71717A" />
                 <Setter Property="CornerRadius" Value="10" />
-                <Setter Property="Padding" Value="10,6,10,6" />
-                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="Padding" Value="10,6,10,7" />
+                <Setter Property="MinHeight" Value="34" />
                 <Setter Property="FontFamily" Value="{StaticResource PoppinsRegular}" />
                 <Setter Property="FontSize" Value="12" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />

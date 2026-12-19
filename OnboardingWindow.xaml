@@ -66,23 +66,28 @@
         </Grid>
 
         <!-- Step Content Host -->
-        <Grid Grid.Row="2" Padding="28,8,28,12">
+        <ScrollViewer
+            Grid.Row="2"
+            VerticalScrollBarVisibility="Auto"
+            HorizontalScrollBarVisibility="Disabled"
+            Padding="28,8,28,12">
+        <Grid>
 
             <!-- STEP 0: BOAS-VINDAS -->
-            <StackPanel x:Name="Step0Panel" VerticalAlignment="Center" Spacing="18">
+            <StackPanel x:Name="Step0Panel" VerticalAlignment="Center" Padding="0,8,0,8" Spacing="16">
                 <Border
                     x:Name="WelcomeLogoBadge"
-                    Width="84"
-                    Height="84"
+                    Width="92"
+                    Height="92"
                     CornerRadius="22"
+                    Padding="8"
+                    Margin="0,8,0,2"
                     Background="#000000"
-                    BorderBrush="#33FFFFFF"
+                    BorderBrush="#38FFFFFF"
                     BorderThickness="1"
                     HorizontalAlignment="Center">
                     <Image
                         Source="ms-appx:///Assets/WinIslandLogo.png"
-                        Width="68"
-                        Height="68"
                         Stretch="Uniform"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center" />
@@ -212,7 +217,7 @@
                             <Button
                                 Grid.Column="1"
                                 Style="{StaticResource IslandChipButtonStyle}"
-                                Height="32"
+                                Height="34"
                                 Padding="14,0"
                                 Content="Buscar"
                                 Click="OnSaveLocationClick" />
@@ -302,6 +307,7 @@
             </StackPanel>
 
         </Grid>
+        </ScrollViewer>
 
         <!-- Footer Navigation -->
         <Grid Grid.Row="3" Padding="28,10,28,22" ColumnSpacing="10">

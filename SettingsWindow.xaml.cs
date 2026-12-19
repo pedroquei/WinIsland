@@ -13,6 +13,7 @@ using Windows.Graphics;
 using Windows.Storage.Pickers;
 using Windows.UI;
 using WinIsland.Helpers;
+using WinIsland.Interop;
 using WinIsland.Models;
 using WinIsland.Services;
 using WinRT.Interop;
@@ -107,8 +108,10 @@ internal sealed partial class SettingsWindow : Window
 
         var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
         var workArea = display.WorkArea;
-        int width = Math.Min(600, Math.Max(520, workArea.Width - 40));
-        int height = Math.Min(760, Math.Max(640, workArea.Height - 40));
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        double dpiScale = hwnd != 0 ? Math.Max(1.0, NativeMethods.GetDpiForWindow(hwnd) / 96.0) : 1.0;
+        int width = Math.Min(workArea.Width - 32, (int)Math.Round(600 * dpiScale));
+        int height = Math.Min(workArea.Height - 32, (int)Math.Round(760 * dpiScale));
         AppWindow.Resize(new SizeInt32(width, height));
 
         int x = workArea.X + Math.Max(0, (workArea.Width - width) / 2);

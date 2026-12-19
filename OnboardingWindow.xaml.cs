@@ -11,8 +11,10 @@ using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using Windows.UI;
 using WinIsland.Helpers;
+using WinIsland.Interop;
 using WinIsland.Models;
 using WinIsland.Services;
+using WinRT.Interop;
 
 namespace WinIsland;
 
@@ -102,8 +104,10 @@ internal sealed partial class OnboardingWindow : Window
 
         var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
         var workArea = display.WorkArea;
-        int width = Math.Min(640, Math.Max(540, workArea.Width - 40));
-        int height = Math.Min(640, Math.Max(560, workArea.Height - 40));
+        nint hwnd = WindowNative.GetWindowHandle(this);
+        double dpiScale = hwnd != 0 ? Math.Max(1.0, NativeMethods.GetDpiForWindow(hwnd) / 96.0) : 1.0;
+        int width = Math.Min(workArea.Width - 32, (int)Math.Round(640 * dpiScale));
+        int height = Math.Min(workArea.Height - 32, (int)Math.Round(660 * dpiScale));
         AppWindow.Resize(new SizeInt32(width, height));
 
         int x = workArea.X + Math.Max(0, (workArea.Width - width) / 2);
@@ -141,7 +145,7 @@ internal sealed partial class OnboardingWindow : Window
     private void StartWelcomeLogoFloatAnimation()
     {
         var visual = ElementCompositionPreview.GetElementVisual(WelcomeLogoBadge);
-        visual.CenterPoint = new Vector3(42f, 42f, 0f);
+        visual.CenterPoint = new Vector3(46f, 46f, 0f);
         var ease = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.45f, 0.05f), new Vector2(0.55f, 0.95f));
         var pulse = _compositor.CreateVector3KeyFrameAnimation();
         pulse.InsertKeyFrame(0f, Vector3.One, ease);
