@@ -4,6 +4,7 @@
 [Dd]ebug/
 [Rr]elease/
 .vs/
+.vscode/
 *.user
 *.suo
 *.userosscache
