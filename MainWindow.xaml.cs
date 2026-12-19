@@ -44,16 +44,16 @@ public sealed partial class MainWindow : Window
     private const double MediaPillExpandedWidth = 392;
     private const double MediaPillExpandedHeight = 192;
     private const double WeatherPillWidth = 392;
-    private const double WeatherDetailsHeight = 148;
+    private const double WeatherDetailsHeight = 156;
     private const double CalendarPillWidth = 344;
-    private const double CalendarPillBaseHeight = 228;
+    private const double CalendarPillBaseHeight = 234;
     private const double ControlCenterPillWidth = 408;
-    private const double ControlCenterPillHeight = 228;
+    private const double ControlCenterPillHeight = 240;
     private const double ControlCenterCompactHeight = 200;
-    private const double WeatherSearchBaseHeight = 114;
-    private const double WeatherSuggestionRowHeight = 33;
+    private const double WeatherSearchBaseHeight = 116;
+    private const double WeatherSuggestionRowHeight = 36;
     private const double SystemEventPillWidth = 326;
-    private const double SystemEventPillHeight = 56;
+    private const double SystemEventPillHeight = 58;
     private const double NotificationPillWidth = 396;
     private const double NotificationPillHeight = 114;
 
@@ -1189,7 +1189,9 @@ public sealed partial class MainWindow : Window
                     ? ControlCenterCompactHeight
                     : ControlCenterPillHeight;
                 targetW = Math.Clamp(ControlCenterPillWidth + widthDelta * 0.4, 384.0, 444.0);
-                targetH = Math.Clamp(baseCtrlH + Math.Max(-6.0, heightDelta * 0.5), 186.0, 252.0);
+                targetH = _settingsService.Current.HideControlShortcutLabels
+                    ? Math.Clamp(baseCtrlH + Math.Max(-6.0, heightDelta * 0.5), 188.0, 252.0)
+                    : Math.Clamp(baseCtrlH + Math.Max(-4.0, heightDelta * 0.5), 224.0, 268.0);
                 bottomCornerRadius = 28;
                 break;
 
@@ -3519,8 +3521,8 @@ public sealed partial class MainWindow : Window
 
             var cell = new Border
             {
-                CornerRadius = new CornerRadius(11),
-                Height = 23,
+                CornerRadius = new CornerRadius(12),
+                Height = 24,
                 MinWidth = 28,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -3533,7 +3535,7 @@ public sealed partial class MainWindow : Window
             var tb = new TextBlock
             {
                 Text = day.ToString(CultureInfo.InvariantCulture),
-                FontSize = 11.5,
+                FontSize = 12,
                 FontFamily = isToday
                     ? (FontFamily)Application.Current.Resources["PoppinsSemiBold"]
                     : (FontFamily)Application.Current.Resources["PoppinsMedium"],

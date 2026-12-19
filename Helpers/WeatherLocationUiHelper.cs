@@ -27,11 +27,12 @@ internal static class WeatherLocationUiHelper
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var pin = new FontIcon
+        var pin = new TextBlock
         {
-            Glyph = "\uE316",
+            Text = "\uE316",
             FontSize = 13,
             Foreground = AccentPinBrush,
+            Style = Application.Current.Resources["PhosphorIconStyle"] as Style,
             VerticalAlignment = VerticalAlignment.Center
         };
         Grid.SetColumn(pin, 0);
@@ -53,7 +54,7 @@ internal static class WeatherLocationUiHelper
         var subText = new TextBlock
         {
             Text = suggestion.SecondaryLabel,
-            FontSize = 11,
+            FontSize = 12,
             Foreground = SecondaryTextBrush,
             VerticalAlignment = VerticalAlignment.Center
         };

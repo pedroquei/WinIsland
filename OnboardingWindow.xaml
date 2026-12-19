@@ -60,8 +60,8 @@
                 Grid.Column="1"
                 Content="Pular tudo"
                 Style="{StaticResource IslandChipButtonStyle}"
-                Padding="10,4"
-                FontSize="11.5"
+                Padding="12,5"
+                FontSize="12"
                 Click="OnSkipAllClick" />
         </Grid>
 
@@ -119,25 +119,25 @@
 
                     <Border Grid.Column="0" Style="{StaticResource IslandSettingsCardStyle}" Padding="12">
                         <StackPanel Spacing="6">
-                            <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xE8D6;" FontSize="18" Foreground="#38BDF8" HorizontalAlignment="Left" />
-                            <TextBlock Text="Mídia ao vivo" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12.5" Foreground="#FFFFFF" />
-                            <TextBlock Text="Controles rápidos e cores adaptadas à capa." FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE8D6;" FontSize="18" Foreground="#38BDF8" HorizontalAlignment="Left" />
+                            <TextBlock Text="Mídia ao vivo" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="13" Foreground="#FFFFFF" />
+                            <TextBlock Text="Controles rápidos e cores adaptadas à capa." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
                     <Border Grid.Column="1" Style="{StaticResource IslandSettingsCardStyle}" Padding="12">
                         <StackPanel Spacing="6">
-                            <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xF0E2;" FontSize="18" Foreground="#34D399" HorizontalAlignment="Left" />
-                            <TextBlock Text="Central rápida" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12.5" Foreground="#FFFFFF" />
-                            <TextBlock Text="Volume, brilho, captura, áudio e atalhos." FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xF0E2;" FontSize="18" Foreground="#34D399" HorizontalAlignment="Left" />
+                            <TextBlock Text="Central rápida" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="13" Foreground="#FFFFFF" />
+                            <TextBlock Text="Volume, brilho, captura, áudio e atalhos." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
                     <Border Grid.Column="2" Style="{StaticResource IslandSettingsCardStyle}" Padding="12">
                         <StackPanel Spacing="6">
-                            <TextBlock Style="{StaticResource FluentIconStyle}" Padding="2" Text="&#xEA80;" FontSize="18" Foreground="#FBBF24" HorizontalAlignment="Left" />
-                            <TextBlock Text="Alertas inteligentes" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12.5" Foreground="#FFFFFF" />
-                            <TextBlock Text="Notificações, bateria, rede e Bluetooth." FontSize="11" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xEA80;" FontSize="18" Foreground="#FBBF24" HorizontalAlignment="Left" />
+                            <TextBlock Text="Alertas inteligentes" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="13" Foreground="#FFFFFF" />
+                            <TextBlock Text="Notificações, bateria, rede e Bluetooth." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -237,7 +237,7 @@
                         <TextBlock
                             x:Name="OnbWeatherStatusText"
                             Text="Você pode definir ou alterar sua cidade a qualquer momento."
-                            FontSize="11.5"
+                            FontSize="12"
                             Foreground="#A1A1AA"
                             TextWrapping="Wrap" />
                     </StackPanel>
@@ -301,7 +301,7 @@
 
                 <TextBlock
                     Text="Dica: leve o mouse ao centro superior da tela para revelar a ilha, clique no centro para abrir a Central de Controles ou clique com o botão direito no ícone da bandeja para abrir os Ajustes."
-                    FontSize="11.5"
+                    FontSize="12"
                     Foreground="#A1A1AA"
                     TextWrapping="Wrap" />
             </StackPanel>
