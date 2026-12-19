@@ -3536,9 +3536,8 @@ public sealed partial class MainWindow : Window
             {
                 Text = day.ToString(CultureInfo.InvariantCulture),
                 FontSize = 12,
-                FontFamily = isToday
-                    ? (FontFamily)Application.Current.Resources["PoppinsSemiBold"]
-                    : (FontFamily)Application.Current.Resources["PoppinsMedium"],
+                FontFamily = (FontFamily)Application.Current.Resources["PoppinsRegular"],
+                FontWeight = isToday ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Medium,
                 Foreground = isToday ? todayFg : (isWeekend ? weekendFg : weekdayFg),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center

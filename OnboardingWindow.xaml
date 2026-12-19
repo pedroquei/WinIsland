@@ -27,7 +27,7 @@
                     Stretch="Uniform" />
                 <TextBlock
                     Text="WinIsland · Configuração Inicial"
-                    FontFamily="{StaticResource PoppinsSemiBold}"
+                    FontFamily="Segoe UI" FontWeight="SemiBold"
                     FontSize="12"
                     Foreground="#E4E4E7"
                     VerticalAlignment="Center" />
@@ -96,7 +96,7 @@
                 <StackPanel Spacing="8" HorizontalAlignment="Center">
                     <TextBlock
                         Text="Bem-vindo ao WinIsland"
-                        FontFamily="{StaticResource PoppinsBold}"
+                        FontFamily="Segoe UI" FontWeight="Bold"
                         FontSize="23"
                         Foreground="#FFFFFF"
                         HorizontalAlignment="Center"
@@ -120,7 +120,7 @@
                     <Border Grid.Column="0" Style="{StaticResource IslandSettingsCardStyle}" Padding="12">
                         <StackPanel Spacing="6">
                             <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE8D6;" FontSize="18" Foreground="#38BDF8" HorizontalAlignment="Left" />
-                            <TextBlock Text="Mídia ao vivo" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="13" Foreground="#FFFFFF" />
+                            <TextBlock Text="Mídia ao vivo" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13" Foreground="#FFFFFF" />
                             <TextBlock Text="Controles rápidos e cores adaptadas à capa." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
@@ -128,7 +128,7 @@
                     <Border Grid.Column="1" Style="{StaticResource IslandSettingsCardStyle}" Padding="12">
                         <StackPanel Spacing="6">
                             <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xF0E2;" FontSize="18" Foreground="#34D399" HorizontalAlignment="Left" />
-                            <TextBlock Text="Central rápida" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="13" Foreground="#FFFFFF" />
+                            <TextBlock Text="Central rápida" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13" Foreground="#FFFFFF" />
                             <TextBlock Text="Volume, brilho, captura, áudio e atalhos." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
@@ -136,7 +136,7 @@
                     <Border Grid.Column="2" Style="{StaticResource IslandSettingsCardStyle}" Padding="12">
                         <StackPanel Spacing="6">
                             <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xEA80;" FontSize="18" Foreground="#FBBF24" HorizontalAlignment="Left" />
-                            <TextBlock Text="Alertas inteligentes" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="13" Foreground="#FFFFFF" />
+                            <TextBlock Text="Alertas inteligentes" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="13" Foreground="#FFFFFF" />
                             <TextBlock Text="Notificações, bateria, rede e Bluetooth." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
@@ -146,7 +146,7 @@
             <!-- STEP 1: ESTILO E CORES -->
             <StackPanel x:Name="Step1Panel" VerticalAlignment="Center" Spacing="14" Visibility="Collapsed">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Estilo e Aparência" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="20" Foreground="#FFFFFF" />
+                    <TextBlock Text="Estilo e Aparência" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="20" Foreground="#FFFFFF" />
                     <TextBlock Text="Escolha o formato, a animação de entrada e a paleta inicial da ilha." FontSize="12.5" Foreground="#A1A1AA" TextWrapping="Wrap" />
                 </StackPanel>
 
@@ -196,7 +196,7 @@
             <!-- STEP 2: CLIMA -->
             <StackPanel x:Name="Step2Panel" VerticalAlignment="Center" Spacing="14" Visibility="Collapsed">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Clima e Localização" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="20" Foreground="#FFFFFF" />
+                    <TextBlock Text="Clima e Localização" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="20" Foreground="#FFFFFF" />
                     <TextBlock Text="Informe sua cidade para acompanhar temperatura e previsão diretamente na ilha." FontSize="12.5" Foreground="#A1A1AA" TextWrapping="Wrap" />
                 </StackPanel>
 
@@ -247,7 +247,7 @@
             <!-- STEP 3: MÍDIA, NOTIFICAÇÕES E EVENTOS -->
             <StackPanel x:Name="Step3Panel" VerticalAlignment="Center" Spacing="14" Visibility="Collapsed">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Conteúdo e Alertas" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="20" Foreground="#FFFFFF" />
+                    <TextBlock Text="Conteúdo e Alertas" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="20" Foreground="#FFFFFF" />
                     <TextBlock Text="Defina quais informações podem acionar a ilha automaticamente." FontSize="12.5" Foreground="#A1A1AA" TextWrapping="Wrap" />
                 </StackPanel>
 
@@ -278,7 +278,7 @@
             <!-- STEP 4: INICIALIZAÇÃO E CONCLUSÃO -->
             <StackPanel x:Name="Step4Panel" VerticalAlignment="Center" Spacing="14" Visibility="Collapsed">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Inicialização e Uso" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="20" Foreground="#FFFFFF" />
+                    <TextBlock Text="Inicialização e Uso" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="20" Foreground="#FFFFFF" />
                     <TextBlock Text="Configure como o WinIsland deve iniciar e se comportar na área de trabalho." FontSize="12.5" Foreground="#A1A1AA" TextWrapping="Wrap" />
                 </StackPanel>
 
@@ -341,7 +341,7 @@
                 Content="Começar"
                 Background="#38BDF8"
                 Foreground="#09090C"
-                FontFamily="{StaticResource PoppinsSemiBold}"
+                FontFamily="Segoe UI" FontWeight="SemiBold"
                 CornerRadius="11"
                 Padding="20,8"
                 BorderThickness="0"

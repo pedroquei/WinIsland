@@ -25,7 +25,7 @@
                     Stretch="Uniform" />
                 <TextBlock
                     Text="WinIsland"
-                    FontFamily="{StaticResource PoppinsSemiBold}"
+                    FontFamily="Segoe UI" FontWeight="SemiBold"
                     FontSize="12.5"
                     Foreground="#E4E4E7"
                     VerticalAlignment="Center" />
@@ -66,7 +66,7 @@
                     <StackPanel VerticalAlignment="Center" Spacing="1">
                         <TextBlock
                             Text="Configurações da ilha"
-                            FontFamily="{StaticResource PoppinsSemiBold}"
+                            FontFamily="Segoe UI" FontWeight="SemiBold"
                             FontSize="15"
                             Foreground="#FFFFFF"
                             TextTrimming="CharacterEllipsis" />
@@ -116,7 +116,7 @@
                         Click="OnSelectSettingsTabClick">
                         <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
                             <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE80F;" FontSize="12.5" />
-                            <TextBlock Text="Geral" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" />
+                            <TextBlock Text="Geral" FontFamily="Segoe UI" FontWeight="Medium" FontSize="12" />
                         </StackPanel>
                     </Button>
 
@@ -131,7 +131,7 @@
                         Click="OnSelectSettingsTabClick">
                         <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
                             <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE790;" FontSize="12.5" />
-                            <TextBlock Text="Aparência" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" />
+                            <TextBlock Text="Aparência" FontFamily="Segoe UI" FontWeight="Medium" FontSize="12" />
                         </StackPanel>
                     </Button>
 
@@ -146,7 +146,7 @@
                         Click="OnSelectSettingsTabClick">
                         <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
                             <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xF0E2;" FontSize="12.5" />
-                            <TextBlock Text="Central" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" />
+                            <TextBlock Text="Central" FontFamily="Segoe UI" FontWeight="Medium" FontSize="12" />
                         </StackPanel>
                     </Button>
 
@@ -161,7 +161,7 @@
                         Click="OnSelectSettingsTabClick">
                         <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
                             <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xEA80;" FontSize="12.5" />
-                            <TextBlock Text="Eventos" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" />
+                            <TextBlock Text="Eventos" FontFamily="Segoe UI" FontWeight="Medium" FontSize="12" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -183,7 +183,7 @@
                             <StackPanel Spacing="9">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE753;" FontSize="13" Foreground="#38BDF8" />
-                                    <TextBlock Text="CLIMA E LOCALIZAÇÃO" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    <TextBlock Text="CLIMA E LOCALIZAÇÃO" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <Grid ColumnSpacing="8">
@@ -245,7 +245,7 @@
                             <StackPanel Spacing="8">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE8A9;" FontSize="13" Foreground="#34D399" />
-                                    <TextBlock Text="CONTEÚDO DA ILHA" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    <TextBlock Text="CONTEÚDO DA ILHA" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <Grid>
@@ -264,7 +264,7 @@
                             <StackPanel Spacing="9">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE713;" FontSize="13" Foreground="#A78BFA" />
-                                    <TextBlock Text="COMPORTAMENTO E ALÇA" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    <TextBlock Text="COMPORTAMENTO E ALÇA" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <Grid>
@@ -378,7 +378,7 @@
                             <StackPanel Spacing="9">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE81E;" FontSize="13" Foreground="#38BDF8" />
-                                    <TextBlock Text="ESTILO E ANIMAÇÃO" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    <TextBlock Text="ESTILO E ANIMAÇÃO" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <Grid>
@@ -405,7 +405,7 @@
                             <StackPanel Spacing="9">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE790;" FontSize="13" Foreground="#F472B6" />
-                                    <TextBlock Text="CORES E TEMA" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    <TextBlock Text="CORES E TEMA" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <Grid>
@@ -451,7 +451,7 @@
                             <StackPanel Spacing="9">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE740;" FontSize="13" Foreground="#A78BFA" />
-                                    <TextBlock Text="VIDRO, BORDAS E DIMENSÕES" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    <TextBlock Text="VIDRO, BORDAS E DIMENSÕES" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <Grid>
@@ -636,7 +636,7 @@
                             <StackPanel Spacing="9">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xF0E2;" FontSize="13" Foreground="#38BDF8" />
-                                    <TextBlock Text="ATALHOS DA CENTRAL" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    <TextBlock Text="ATALHOS DA CENTRAL" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <Grid>
@@ -651,7 +651,7 @@
                             <StackPanel Spacing="9">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xE720;" FontSize="13" Foreground="#F87171" />
-                                    <TextBlock Text="GRAVADOR DE VOZ" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    <TextBlock Text="GRAVADOR DE VOZ" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
                                 </StackPanel>
                                 <TextBlock Text="Pasta para salvar as gravações" FontSize="12.5" Foreground="#F4F4F5" />
                                 <Grid ColumnSpacing="8">
@@ -690,7 +690,7 @@
                             <StackPanel Spacing="8">
                                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource FluentIconStyle}" Text="&#xEA80;" FontSize="13" Foreground="#FBBF24" />
-                                    <TextBlock Text="EVENTOS DO SISTEMA" FontFamily="{StaticResource PoppinsSemiBold}" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                    <TextBlock Text="EVENTOS DO SISTEMA" FontFamily="Segoe UI" FontWeight="SemiBold" FontSize="12" Foreground="#A1A1AA" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <Grid>

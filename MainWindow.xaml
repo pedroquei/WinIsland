@@ -159,11 +159,11 @@
                         VerticalAlignment="Center"
                         HorizontalAlignment="Left"
                         ToolTipService.ToolTip="Mini calendário"
-                        Spacing="-2">
+                        Spacing="0">
                         <TextBlock
                             x:Name="ClockHoursMinutesText"
                             Text="14:04"
-                            FontFamily="{StaticResource PoppinsSemiBold}"
+                            FontFamily="Segoe UI" FontWeight="SemiBold"
                             FontSize="16"
                             Foreground="#FFFFFF"
                             Typography.NumeralAlignment="Tabular"
@@ -171,7 +171,7 @@
                         <TextBlock
                             x:Name="DateText"
                             Text="sex, 11 dez"
-                            FontFamily="{StaticResource PoppinsMedium}"
+                            FontFamily="Segoe UI" FontWeight="Medium"
                             FontSize="12"
                             Foreground="#D4D4D8"
                             Typography.NumeralAlignment="Tabular"
@@ -204,7 +204,7 @@
                         <TextBlock
                             x:Name="ClockWeatherTempText"
                             Text="?"
-                            FontFamily="{StaticResource PoppinsSemiBold}"
+                            FontFamily="Segoe UI" FontWeight="SemiBold"
                             FontSize="15.5"
                             Foreground="#F4F4F5"
                             Typography.NumeralAlignment="Tabular"
@@ -283,7 +283,7 @@
                                     <TextBlock
                                         x:Name="CompactMediaTitleText"
                                         Text="Sem mídia"
-                                        FontFamily="{StaticResource PoppinsMedium}"
+                                        FontFamily="Segoe UI" FontWeight="Medium"
                                         FontSize="13"
                                         Foreground="#FFFFFF"
                                         VerticalAlignment="Center"
@@ -295,7 +295,7 @@
                                     <TextBlock
                                         x:Name="CompactMediaTitleCloneText"
                                         Text=""
-                                        FontFamily="{StaticResource PoppinsMedium}"
+                                        FontFamily="Segoe UI" FontWeight="Medium"
                                         FontSize="13"
                                         Foreground="#FFFFFF"
                                         VerticalAlignment="Center"
@@ -418,7 +418,7 @@
                                             <TextBlock
                                                 x:Name="MediaTitleText"
                                                 Text="Sem mídia"
-                                                FontFamily="{StaticResource PoppinsSemiBold}"
+                                                FontFamily="Segoe UI" FontWeight="SemiBold"
                                                 FontSize="14"
                                                 Foreground="#FFFFFF"
                                                 VerticalAlignment="Center"
@@ -430,7 +430,7 @@
                                             <TextBlock
                                                 x:Name="MediaTitleCloneText"
                                                 Text=""
-                                                FontFamily="{StaticResource PoppinsSemiBold}"
+                                                FontFamily="Segoe UI" FontWeight="SemiBold"
                                                 FontSize="14"
                                                 Foreground="#FFFFFF"
                                                 VerticalAlignment="Center"
@@ -449,7 +449,7 @@
                                 <TextBlock
                                     x:Name="MediaSourceText"
                                     Text="Windows"
-                                    FontFamily="{StaticResource PoppinsMedium}"
+                                    FontFamily="Segoe UI" FontWeight="Medium"
                                     FontSize="12"
                                     Foreground="#60A5FA"
                                     TextWrapping="NoWrap"
@@ -611,7 +611,7 @@
                                 <TextBlock
                                     x:Name="WeatherDetailTempText"
                                     Text="26°"
-                                    FontFamily="{StaticResource PoppinsSemiBold}"
+                                    FontFamily="Segoe UI" FontWeight="SemiBold"
                                     FontSize="30"
                                     Foreground="#FFFFFF"
                                     Typography.NumeralAlignment="Tabular"
@@ -622,7 +622,7 @@
                                 <TextBlock
                                     x:Name="WeatherDetailLocationText"
                                     Text="Cidade"
-                                    FontFamily="{StaticResource PoppinsMedium}"
+                                    FontFamily="Segoe UI" FontWeight="Medium"
                                     FontSize="13"
                                     Foreground="#FFFFFF"
                                     TextWrapping="NoWrap"
@@ -677,25 +677,25 @@
                                 <!-- Rain probability % (icon + % only) -->
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Possibilidade de chuva">
                                     <TextBlock Style="{StaticResource PhosphorIconStyle}" Text="&#xE1B4;" FontSize="15" Foreground="#38BDF8" />
-                                    <TextBlock x:Name="WeatherDetailRainText" Text="0%" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" Foreground="#F4F4F5" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="WeatherDetailRainText" Text="0%" FontFamily="Segoe UI" FontWeight="Medium" FontSize="12" Foreground="#F4F4F5" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <!-- Min / Max temperature -->
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Mínima / Máxima">
                                     <TextBlock Style="{StaticResource PhosphorIconStyle}" Text="&#xE5CC;" FontSize="14" Foreground="#FBBF24" />
-                                    <TextBlock x:Name="WeatherDetailMinMaxText" Text="22° / 31°" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" Foreground="#E4E4E7" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="WeatherDetailMinMaxText" Text="22° / 31°" FontFamily="Segoe UI" FontWeight="Medium" FontSize="12" Foreground="#E4E4E7" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <!-- Humidity % -->
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Umidade">
                                     <TextBlock Style="{StaticResource PhosphorIconStyle}" Text="&#xE210;" FontSize="14" Foreground="#60A5FA" />
-                                    <TextBlock x:Name="WeatherDetailHumidityText" Text="55%" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" Foreground="#E4E4E7" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="WeatherDetailHumidityText" Text="55%" FontFamily="Segoe UI" FontWeight="Medium" FontSize="12" Foreground="#E4E4E7" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <!-- Wind speed -->
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="1" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTipService.ToolTip="Vento">
                                     <TextBlock Style="{StaticResource PhosphorIconStyle}" Text="&#xE5D2;" FontSize="14" Foreground="#CBD5E1" />
-                                    <TextBlock x:Name="WeatherDetailWindText" Text="10 km/h" FontFamily="{StaticResource PoppinsMedium}" FontSize="12" Foreground="#E4E4E7" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="WeatherDetailWindText" Text="10 km/h" FontFamily="Segoe UI" FontWeight="Medium" FontSize="12" Foreground="#E4E4E7" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -712,7 +712,7 @@
                                 <TextBlock
                                     x:Name="WeatherSearchTitleText"
                                     Text="Adicionar localização"
-                                    FontFamily="{StaticResource PoppinsSemiBold}"
+                                    FontFamily="Segoe UI" FontWeight="SemiBold"
                                     FontSize="13"
                                     Foreground="#FFFFFF"
                                     VerticalAlignment="Center" />
@@ -795,7 +795,7 @@
                             <TextBlock
                                 x:Name="CalendarLiveTimeText"
                                 Text="18:45"
-                                FontFamily="{StaticResource PoppinsSemiBold}"
+                                FontFamily="Segoe UI" FontWeight="SemiBold"
                                 FontSize="14"
                                 Foreground="#38BDF8"
                                 Typography.NumeralAlignment="Tabular"
@@ -803,7 +803,7 @@
                             <TextBlock
                                 x:Name="CalendarTodayLabelText"
                                 Text="hoje, 18 dez"
-                                FontFamily="{StaticResource PoppinsMedium}"
+                                FontFamily="Segoe UI" FontWeight="Medium"
                                 FontSize="12"
                                 Foreground="#A1A1AA"
                                 VerticalAlignment="Center" />
@@ -831,7 +831,7 @@
                                 <TextBlock
                                     x:Name="CalendarMonthTitleText"
                                     Text="Dezembro 2026"
-                                    FontFamily="{StaticResource PoppinsSemiBold}"
+                                    FontFamily="Segoe UI" FontWeight="SemiBold"
                                     FontSize="13"
                                     Foreground="#FFFFFF"
                                     VerticalAlignment="Center" />
@@ -872,13 +872,13 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="D" FontSize="12" FontFamily="{StaticResource PoppinsSemiBold}" Foreground="#71717A" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="S" FontSize="12" FontFamily="{StaticResource PoppinsSemiBold}" Foreground="#A1A1AA" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="T" FontSize="12" FontFamily="{StaticResource PoppinsSemiBold}" Foreground="#A1A1AA" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Text="Q" FontSize="12" FontFamily="{StaticResource PoppinsSemiBold}" Foreground="#A1A1AA" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="4" Text="Q" FontSize="12" FontFamily="{StaticResource PoppinsSemiBold}" Foreground="#A1A1AA" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="5" Text="S" FontSize="12" FontFamily="{StaticResource PoppinsSemiBold}" Foreground="#A1A1AA" HorizontalAlignment="Center" />
-                        <TextBlock Grid.Column="6" Text="S" FontSize="12" FontFamily="{StaticResource PoppinsSemiBold}" Foreground="#71717A" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="D" FontSize="12" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#71717A" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="S" FontSize="12" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="T" FontSize="12" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Text="Q" FontSize="12" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Text="Q" FontSize="12" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Text="S" FontSize="12" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                        <TextBlock Grid.Column="6" Text="S" FontSize="12" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#71717A" HorizontalAlignment="Center" />
                     </Grid>
 
                     <!-- Month days matrix (only active month days rendered) -->
@@ -944,7 +944,7 @@
                                 <TextBlock
                                     x:Name="ControlHeaderClockText"
                                     Text="14:04"
-                                    FontFamily="{StaticResource PoppinsSemiBold}"
+                                    FontFamily="Segoe UI" FontWeight="SemiBold"
                                     FontSize="12"
                                     Foreground="#FFFFFF"
                                     Typography.NumeralAlignment="Tabular"
@@ -970,7 +970,7 @@
                                     <TextBlock
                                         x:Name="ControlHeaderWeatherTempText"
                                         Text="?"
-                                        FontFamily="{StaticResource PoppinsSemiBold}"
+                                        FontFamily="Segoe UI" FontWeight="SemiBold"
                                         FontSize="12"
                                         Foreground="#E4E4E7"
                                         Typography.NumeralAlignment="Tabular"
@@ -991,7 +991,7 @@
                                     <TextBlock
                                         x:Name="ControlRecorderBadgeText"
                                         Text="0:00"
-                                        FontFamily="{StaticResource PoppinsSemiBold}"
+                                        FontFamily="Segoe UI" FontWeight="SemiBold"
                                         FontSize="12"
                                         Foreground="#FCA5A5"
                                         Typography.NumeralAlignment="Tabular" />
@@ -1087,7 +1087,7 @@
                                     Grid.Column="2"
                                     Text="50%"
                                     FontSize="12"
-                                    FontFamily="{StaticResource PoppinsMedium}"
+                                    FontFamily="Segoe UI" FontWeight="Medium"
                                     Foreground="#D4D4D8"
                                     Typography.NumeralAlignment="Tabular"
                                     VerticalAlignment="Center" />
@@ -1129,7 +1129,7 @@
                                     Grid.Column="2"
                                     Text="75%"
                                     FontSize="12"
-                                    FontFamily="{StaticResource PoppinsMedium}"
+                                    FontFamily="Segoe UI" FontWeight="Medium"
                                     Foreground="#D4D4D8"
                                     Typography.NumeralAlignment="Tabular"
                                     VerticalAlignment="Center" />
@@ -1156,42 +1156,42 @@
                         <Button Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlClipboardClick" ToolTipService.ToolTip="Área de transferência (Win+V)">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon1" Style="{StaticResource FluentIconStyle}" Text="&#xE77F;" FontSize="16" Foreground="#38BDF8" />
-                                <TextBlock x:Name="CtrlLabel1" Text="Área transf." FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel1" Text="Área transf." FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlClockAppClick" ToolTipService.ToolTip="Abrir Relógio do Windows (Cronômetro/Timer)">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon2" Style="{StaticResource FluentIconStyle}" Text="&#xE916;" FontSize="16" Foreground="#34D399" />
-                                <TextBlock x:Name="CtrlLabel2" Text="Relógio" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel2" Text="Relógio" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlCalculatorClick" ToolTipService.ToolTip="Abrir Calculadora">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon3" Style="{StaticResource FluentIconStyle}" Text="&#xE8EF;" FontSize="16" Foreground="#A78BFA" />
-                                <TextBlock x:Name="CtrlLabel3" Text="Calculadora" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel3" Text="Calculadora" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlPrintClick" ToolTipService.ToolTip="Capturar tela">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon4" Style="{StaticResource FluentIconStyle}" Text="&#xE722;" FontSize="16" Foreground="#F472B6" />
-                                <TextBlock x:Name="CtrlLabel4" Text="Print" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel4" Text="Print" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button x:Name="CtrlVoiceButton" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlVoiceClick" ToolTipService.ToolTip="Gravar áudio do microfone">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlVoiceGlyph" Style="{StaticResource FluentIconStyle}" Text="&#xE720;" FontSize="16" Foreground="#F87171" />
-                                <TextBlock x:Name="CtrlLabel5" Text="Gravar voz" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel5" Text="Gravar voz" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlLockClick" ToolTipService.ToolTip="Bloquear computador">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon6" Style="{StaticResource FluentIconStyle}" Text="&#xE72E;" FontSize="16" Foreground="#FBBF24" />
-                                <TextBlock x:Name="CtrlLabel6" Text="Bloquear" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel6" Text="Bloquear" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
                     </Grid>
@@ -1216,42 +1216,42 @@
                         <Button x:Name="CtrlDndButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlDndClick" ToolTipService.ToolTip="Silenciar notificações na ilha">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlDndGlyph" Style="{StaticResource FluentIconStyle}" Text="&#xE7ED;" FontSize="16" Foreground="#A78BFA" />
-                                <TextBlock x:Name="CtrlLabel7" Text="Não perturbe" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel7" Text="Não perturbe" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button Grid.Row="0" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlWifiClick" ToolTipService.ToolTip="Configurações de Wi-Fi">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon8" Style="{StaticResource FluentIconStyle}" Text="&#xE701;" FontSize="16" Foreground="#38BDF8" />
-                                <TextBlock x:Name="CtrlLabel8" Text="Wi-Fi" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel8" Text="Wi-Fi" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button Grid.Row="0" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlBluetoothClick" ToolTipService.ToolTip="Dispositivos Bluetooth">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon9" Style="{StaticResource FluentIconStyle}" Text="&#xE702;" FontSize="16" Foreground="#60A5FA" />
-                                <TextBlock x:Name="CtrlLabel9" Text="Bluetooth" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel9" Text="Bluetooth" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlAudioOutputClick" ToolTipService.ToolTip="Saída de áudio do Windows">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon10" Style="{StaticResource FluentIconStyle}" Text="&#xE7F5;" FontSize="16" Foreground="#34D399" />
-                                <TextBlock x:Name="CtrlLabel10" Text="Saída áudio" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel10" Text="Saída áudio" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlRecordingsFolderClick" ToolTipService.ToolTip="Abrir pasta de gravações">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon11" Style="{StaticResource FluentIconStyle}" Text="&#xE8B7;" FontSize="16" Foreground="#FBBF24" />
-                                <TextBlock x:Name="CtrlLabel11" Text="Gravações" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel11" Text="Gravações" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
 
                         <Button Grid.Row="1" Grid.Column="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="#14FFFFFF" BorderBrush="#1EFFFFFF" BorderThickness="1" CornerRadius="12" Padding="6,4" Click="OnCtrlSettingsClick" ToolTipService.ToolTip="Abrir configurações do WinIsland">
                             <StackPanel Spacing="0" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock x:Name="CtrlIcon12" Style="{StaticResource FluentIconStyle}" Text="&#xE713;" FontSize="16" Foreground="#CBD5E1" />
-                                <TextBlock x:Name="CtrlLabel12" Text="Ajustes" FontSize="12" FontFamily="{StaticResource PoppinsMedium}" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="CtrlLabel12" Text="Ajustes" FontSize="12" FontFamily="Segoe UI" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </Button>
                     </Grid>
@@ -1298,7 +1298,7 @@
                             <TextBlock
                                 x:Name="NotificationAppText"
                                 Text="Windows"
-                                FontFamily="{StaticResource PoppinsSemiBold}"
+                                FontFamily="Segoe UI" FontWeight="SemiBold"
                                 FontSize="12"
                                 Foreground="#60A5FA"
                                 TextWrapping="NoWrap"
@@ -1311,7 +1311,7 @@
                         <TextBlock
                             x:Name="NotificationTitleText"
                             Text="Nova notificação"
-                            FontFamily="{StaticResource PoppinsSemiBold}"
+                            FontFamily="Segoe UI" FontWeight="SemiBold"
                             FontSize="13"
                             Foreground="#FFFFFF"
                             TextWrapping="NoWrap"
@@ -1394,7 +1394,7 @@
                     <TextBlock
                         x:Name="SystemEventTitleText"
                         Text="Carregador conectado"
-                        FontFamily="{StaticResource PoppinsSemiBold}"
+                        FontFamily="Segoe UI" FontWeight="SemiBold"
                         FontSize="13"
                         Foreground="#FFFFFF"
                         TextWrapping="NoWrap"
@@ -1430,7 +1430,7 @@
                             x:Name="SystemEventBatteryPctText"
                             Text="85%"
                             FontSize="12"
-                            FontFamily="{StaticResource PoppinsSemiBold}"
+                            FontFamily="Segoe UI" FontWeight="SemiBold"
                             Foreground="#34D399"
                             Typography.NumeralAlignment="Tabular"
                             VerticalAlignment="Center" />
@@ -1448,7 +1448,7 @@
                             x:Name="SystemEventBadgeText"
                             Text="Online"
                             FontSize="12"
-                            FontFamily="{StaticResource PoppinsSemiBold}"
+                            FontFamily="Segoe UI" FontWeight="SemiBold"
                             Foreground="#38BDF8" />
                     </Border>
                     </StackPanel>
