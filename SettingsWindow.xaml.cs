@@ -105,12 +105,12 @@ internal sealed partial class SettingsWindow : Window
             titleBar.ButtonPressedBackgroundColor = Color.FromArgb(0x36, 0xFF, 0xFF, 0xFF);
         }
 
-        const int width = 520;
-        const int height = 700;
-        AppWindow.Resize(new SizeInt32(width, height));
-
         var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
         var workArea = display.WorkArea;
+        int width = Math.Min(600, Math.Max(520, workArea.Width - 40));
+        int height = Math.Min(760, Math.Max(640, workArea.Height - 40));
+        AppWindow.Resize(new SizeInt32(width, height));
+
         int x = workArea.X + Math.Max(0, (workArea.Width - width) / 2);
         int y = workArea.Y + Math.Max(0, (workArea.Height - height) / 2);
         AppWindow.Move(new PointInt32(x, y));
@@ -213,7 +213,6 @@ internal sealed partial class SettingsWindow : Window
             SetSegmentSelected(StatusAlert5sButton, s.StatusAlertDurationSeconds == 5);
             SetSegmentSelected(StatusAlert8sButton, s.StatusAlertDurationSeconds == 8);
 
-            ApplyAccentToControlIconsToggle.IsChecked = s.ApplyAccentToControlIcons;
             UseWallpaperAccentToggle.IsChecked = s.UseWallpaperAccentColor;
             UseMediaThemeToggle.IsChecked = s.UseMediaThemeForAccent;
 
@@ -263,8 +262,7 @@ internal sealed partial class SettingsWindow : Window
         bool isShadowToggle = ReferenceEquals(sender, ShowShadowToggle);
         bool isShortcutLabelToggle = ReferenceEquals(sender, HideControlShortcutLabelsToggle);
         bool isHandleToggle = ReferenceEquals(sender, ShowTriggerHandleToggle);
-        bool isAccentSwitch = ReferenceEquals(sender, ApplyAccentToControlIconsToggle) ||
-                              ReferenceEquals(sender, UseWallpaperAccentToggle) ||
+        bool isAccentSwitch = ReferenceEquals(sender, UseWallpaperAccentToggle) ||
                               ReferenceEquals(sender, UseMediaThemeToggle);
 
         _settingsService.Update(s =>
@@ -284,17 +282,6 @@ internal sealed partial class SettingsWindow : Window
             s.ShowBorder = ShowBorderToggle.IsChecked == true;
             s.ShowShadow = ShowShadowToggle.IsChecked == true;
             s.HideControlShortcutLabels = HideControlShortcutLabelsToggle.IsChecked == true;
-
-            bool applyToCtrl = ApplyAccentToControlIconsToggle.IsChecked == true;
-            if (ReferenceEquals(sender, ApplyAccentToControlIconsToggle))
-            {
-                s.ApplyAccentToControlIcons = applyToCtrl;
-                s.ControlIconColorStyle = applyToCtrl
-                    ? ControlIconColorStyle.Accent
-                    : (s.ControlIconColorStyle == ControlIconColorStyle.Accent
-                        ? ControlIconColorStyle.Multicolor
-                        : s.ControlIconColorStyle);
-            }
             s.UseWallpaperAccentColor = UseWallpaperAccentToggle.IsChecked == true;
             s.UseMediaThemeForAccent = UseMediaThemeToggle.IsChecked == true;
         });

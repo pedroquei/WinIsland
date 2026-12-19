@@ -6,11 +6,11 @@ Uma **Dynamic Island nativa para Windows**, desenvolvida em **C# + WinUI 3 (Wind
 
 ## Download (Instalador Windows)
 
-Baixe a versão mais recente do instalador para Windows (x64) na página de Releases do GitHub:
+Baixe o instalador único para Windows (x64) com tudo empacotado (não requer downloads extras):
 
-- **[Baixar Instalador Windows (.msix / Latest Release)](https://github.com/pedroquei/WinIsland/releases/latest)**
+- **[Baixar WinIsland-Setup-x64.exe (Latest Release)](https://github.com/pedroquei/WinIsland/releases/latest)**
 
-> **Requisitos:** Windows 10 (build 19041+) ou Windows 11 (x64).
+> **Requisitos:** Windows 10 (build 19041+) ou Windows 11 (x64). Na primeira abertura, um assistente passo a passo ajuda a configurar a ilha do seu jeito.
 
 ---
 

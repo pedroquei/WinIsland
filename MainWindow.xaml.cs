@@ -179,6 +179,7 @@ public sealed partial class MainWindow : Window
     private bool _isHandlePreviewPinned;
     private bool _lastAlwaysVisible;
     private SettingsWindow? _settingsWindow;
+    private OnboardingWindow? _onboardingWindow;
 
     // Swipe / drag gesture tracking
     private bool _isPointerTracking;
@@ -412,6 +413,11 @@ public sealed partial class MainWindow : Window
         if (_settingsService.Current.AlwaysVisible)
         {
             EvaluateDisplayMode();
+        }
+
+        if (!_settingsService.Current.HasCompletedOnboarding)
+        {
+            OpenOnboardingWindow();
         }
     }
 
@@ -4857,6 +4863,50 @@ public sealed partial class MainWindow : Window
         OpenSettingsWindow();
     }
 
+    public void OpenOnboardingWindow()
+    {
+        if (_isClosing)
+        {
+            return;
+        }
+
+        if (_onboardingWindow is null)
+        {
+            _onboardingWindow = new OnboardingWindow(
+                _settingsService,
+                _weatherService,
+                _notificationService);
+            _onboardingWindow.PreviewAppearanceRequested += OnSettingsAppearanceInteraction;
+            _onboardingWindow.OnboardingFinished += () =>
+            {
+                _isAppearancePreviewPinned = false;
+                if (!_isClosing)
+                {
+                    EvaluateDisplayMode();
+                }
+            };
+            _onboardingWindow.Closed += (_, _) =>
+            {
+                _onboardingWindow = null;
+                if (_isAppearancePreviewPinned)
+                {
+                    _isAppearancePreviewPinned = false;
+                    if (!_isClosing)
+                    {
+                        EvaluateDisplayMode();
+                    }
+                }
+            };
+        }
+
+        _onboardingWindow.Activate();
+        nint hwnd = WindowNative.GetWindowHandle(_onboardingWindow);
+        if (hwnd != 0)
+        {
+            NativeMethods.SetForegroundWindow(hwnd);
+        }
+    }
+
     public void OpenSettingsWindow()
     {
         if (_isClosing)
@@ -5041,6 +5091,8 @@ public sealed partial class MainWindow : Window
         _settingsService.SettingsChanged -= OnSettingsChanged;
         _settingsWindow?.Close();
         _settingsWindow = null;
+        _onboardingWindow?.Close();
+        _onboardingWindow = null;
 
         AppWindow.Changed -= OnAppWindowChanged;
         Activated -= OnWindowActivated;

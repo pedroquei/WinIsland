@@ -77,6 +77,7 @@ internal sealed class IslandSettings
     public int AlertDurationSeconds { get; set; } = 5;
     public int StatusAlertDurationSeconds { get; set; } = 5;
     public bool HideIslandDuringStatusAlert { get; set; } = false;
+    public bool HasCompletedOnboarding { get; set; } = false;
 }
 
 [JsonSourceGenerationOptions(WriteIndented = true)]

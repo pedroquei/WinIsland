@@ -41,6 +41,7 @@ BundleArtifacts/
 
 # Publish output
 publish/
+installer/output/
 *.pubxml
 PublishScripts/
 
