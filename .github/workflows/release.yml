@@ -40,8 +40,13 @@ jobs:
           echo "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Publish self-contained WinIsland (x64)
+        shell: pwsh
         run: |
-          dotnet publish WinIsland.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsAppSDKSelfContained=true -p:EnableMsixTooling=false -o publish/win-x64
+          dotnet publish WinIsland.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained true -p:WindowsPackageType=None -p:WindowsAppSDKSelfContained=true -o publish/win-x64
+          foreach ($required in @("publish/win-x64/WinIsland.exe", "publish/win-x64/WinIsland.pri", "publish/win-x64/Assets/Fonts/Poppins-Regular.ttf")) {
+            if (-not (Test-Path $required)) { throw "Required publish output missing: $required" }
+          }
+          Remove-Item "publish/win-x64/*.pdb" -ErrorAction SilentlyContinue
 
       - name: Build single-file Inno Setup installer
         shell: pwsh
