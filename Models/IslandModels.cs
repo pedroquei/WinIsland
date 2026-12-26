@@ -38,6 +38,19 @@ internal sealed record SystemEventAlert(
     string? BadgeText = null,
     bool ReplaceCurrent = false);
 
+internal sealed record LyricLine(TimeSpan? Timestamp, string Text);
+
+internal sealed record TrackLyrics(
+    string TrackKey,
+    bool HasLyrics,
+    bool IsSynced,
+    string? PlainLyrics,
+    IReadOnlyList<LyricLine> Lines)
+{
+    public static TrackLyrics Empty(string trackKey = "") =>
+        new(trackKey, HasLyrics: false, IsSynced: false, PlainLyrics: null, Lines: Array.Empty<LyricLine>());
+}
+
 internal sealed record MediaInfo(
     bool HasSession,
     bool IsPlaying,
@@ -51,11 +64,32 @@ internal sealed record MediaInfo(
     TimeSpan EndTime,
     TimeSpan Position,
     DateTimeOffset TimelineUpdatedAt,
-    byte[]? SourceAppIconBytes = null)
+    byte[]? SourceAppIconBytes = null,
+    string SourceAumid = "",
+    bool CanPlay = true,
+    bool CanPause = true,
+    bool CanPlayPauseToggle = true,
+    bool CanPrevious = true,
+    bool CanNext = true,
+    bool CanSeek = true,
+    bool CanShuffle = false,
+    bool IsShuffleActive = false,
+    bool CanRepeat = false,
+    Windows.Media.MediaPlaybackAutoRepeatMode AutoRepeatMode = Windows.Media.MediaPlaybackAutoRepeatMode.None,
+    Windows.Media.MediaPlaybackType PlaybackType = Windows.Media.MediaPlaybackType.Music)
 {
     public bool HasTimeline => EndTime > StartTime && (EndTime - StartTime) > TimeSpan.FromSeconds(1);
 
     public TimeSpan Duration => HasTimeline ? EndTime - StartTime : TimeSpan.Zero;
+
+    public string TrackKey => BuildTrackKey(Artist, Title);
+
+    public static string BuildTrackKey(string? artist, string? title)
+    {
+        string a = (artist ?? string.Empty).Trim().ToLowerInvariant();
+        string t = (title ?? string.Empty).Trim().ToLowerInvariant();
+        return string.IsNullOrEmpty(t) ? string.Empty : $"{a}|{t}";
+    }
 
     public TimeSpan ComputePosition(DateTimeOffset now)
     {

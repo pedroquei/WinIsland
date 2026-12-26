@@ -3,7 +3,11 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.WindowsRuntime;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Windows.Media;
 using Windows.Media.Control;
+using Windows.Storage;
 using Windows.Storage.Streams;
 using WinIsland.Interop;
 using WinIsland.Models;
@@ -12,7 +16,7 @@ namespace WinIsland.Services;
 
 /// <summary>
 /// Event-driven native Windows SMTC (System Media Transport Controls) listener.
-/// Supports both local players and remote/phone-sync bridges (e.g., NectarLink, Phone Link).
+/// Supports local players (Spotify, Apple Music, TIDAL, browsers, etc.) and phone-sync bridges.
 /// </summary>
 internal sealed class MediaSessionService : IDisposable
 {
@@ -21,11 +25,20 @@ internal sealed class MediaSessionService : IDisposable
     private GlobalSystemMediaTransportControlsSession? _lastUpdatedSession;
     private readonly List<GlobalSystemMediaTransportControlsSession> _subscribedSessions = [];
     private readonly SemaphoreSlim _refreshGate = new(1, 1);
+    private readonly HashSet<string> _likedTracks = new(StringComparer.Ordinal);
+    private readonly string _likedTracksPath;
     private string _currentSourceAumid = string.Empty;
     private bool _disposed;
 
     public MediaInfo CurrentMedia { get; private set; } = MediaInfo.Empty;
     public event Action<MediaInfo>? MediaChanged;
+    public event Action<string, bool>? TrackLikeChanged;
+
+    public MediaSessionService()
+    {
+        _likedTracksPath = ResolveLikedTracksPath();
+        LoadLikedTracks();
+    }
 
     public async Task InitializeAsync()
     {
@@ -53,12 +66,126 @@ internal sealed class MediaSessionService : IDisposable
 
         try
         {
-            await session.TryTogglePlayPauseAsync();
+            var playback = session.GetPlaybackInfo();
+            var controls = playback?.Controls;
+            bool isPlaying = playback?.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+
+            bool invoked = false;
+            if (controls is null || controls.IsPlayPauseToggleEnabled)
+            {
+                invoked = await session.TryTogglePlayPauseAsync();
+            }
+
+            if (!invoked)
+            {
+                if (isPlaying && (controls?.IsPauseEnabled ?? true))
+                {
+                    await session.TryPauseAsync();
+                }
+                else if (!isPlaying && (controls?.IsPlayEnabled ?? true))
+                {
+                    await session.TryPlayAsync();
+                }
+                else
+                {
+                    await session.TryTogglePlayPauseAsync();
+                }
+            }
         }
         catch
         {
             // Ignore transient SMTC errors if target player closed.
         }
+    }
+
+    public async Task ToggleShuffleAsync()
+    {
+        var session = _activeSession;
+        if (session is null)
+        {
+            return;
+        }
+
+        try
+        {
+            bool nextShuffle = !(CurrentMedia.IsShuffleActive);
+            bool ok = await session.TryChangeShuffleActiveAsync(nextShuffle);
+            if (ok)
+            {
+                await Task.Delay(120);
+                await RefreshAsync();
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    public async Task CycleRepeatAsync()
+    {
+        var session = _activeSession;
+        if (session is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var nextMode = CurrentMedia.AutoRepeatMode switch
+            {
+                MediaPlaybackAutoRepeatMode.None => MediaPlaybackAutoRepeatMode.List,
+                MediaPlaybackAutoRepeatMode.List => MediaPlaybackAutoRepeatMode.Track,
+                _ => MediaPlaybackAutoRepeatMode.None
+            };
+
+            bool ok = await session.TryChangeAutoRepeatModeAsync(nextMode);
+            if (ok)
+            {
+                await Task.Delay(120);
+                await RefreshAsync();
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    public bool IsCurrentTrackLiked()
+    {
+        string key = CurrentMedia.TrackKey;
+        return !string.IsNullOrEmpty(key) && _likedTracks.Contains(key);
+    }
+
+    public async Task<bool> ToggleLikeCurrentTrackAsync()
+    {
+        MediaInfo media = CurrentMedia;
+        string key = media.TrackKey;
+        if (string.IsNullOrEmpty(key))
+        {
+            return false;
+        }
+
+        bool isNowLiked;
+        if (!_likedTracks.Add(key))
+        {
+            _likedTracks.Remove(key);
+            isNowLiked = false;
+        }
+        else
+        {
+            isNowLiked = true;
+        }
+
+        SaveLikedTracks();
+        TrackLikeChanged?.Invoke(key, isNowLiked);
+
+        string aumid = _currentSourceAumid;
+        if (IsSpotifySession(aumid, media.SourceAppName))
+        {
+            await Task.Run(() => TrySendSpotifyLikeShortcut(aumid, media));
+        }
+
+        return isNowLiked;
     }
 
     public async Task SkipNextAsync()
@@ -176,6 +303,18 @@ internal sealed class MediaSessionService : IDisposable
             var playback = bestSession.GetPlaybackInfo();
             var status = playback?.PlaybackStatus;
             bool isPlaying = status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var controls = playback?.Controls;
+            bool canPlay = controls?.IsPlayEnabled ?? true;
+            bool canPause = controls?.IsPauseEnabled ?? true;
+            bool canToggle = controls?.IsPlayPauseToggleEnabled ?? true;
+            bool canPrev = controls?.IsPreviousEnabled ?? true;
+            bool canNext = controls?.IsNextEnabled ?? true;
+            bool canSeek = controls?.IsPlaybackPositionEnabled ?? true;
+            bool canShuffle = controls?.IsShuffleEnabled ?? false;
+            bool isShuffleActive = playback?.IsShuffleActive ?? false;
+            bool canRepeat = controls?.IsRepeatEnabled ?? false;
+            MediaPlaybackAutoRepeatMode autoRepeatMode = playback?.AutoRepeatMode ?? MediaPlaybackAutoRepeatMode.None;
+            MediaPlaybackType playbackType = MediaPlaybackType.Music;
 
             string rawTitle = string.Empty;
             string artist = string.Empty;
@@ -190,6 +329,7 @@ internal sealed class MediaSessionService : IDisposable
                     rawTitle = props.Title?.Trim() ?? string.Empty;
                     artist = props.Artist?.Trim() ?? string.Empty;
                     album = props.AlbumTitle?.Trim() ?? string.Empty;
+                    playbackType = props.PlaybackType ?? MediaPlaybackType.Music;
 
                     if (string.IsNullOrEmpty(artist))
                     {
@@ -232,6 +372,7 @@ internal sealed class MediaSessionService : IDisposable
             string aumid = bestSession.SourceAppUserModelId ?? string.Empty;
             _currentSourceAumid = aumid;
             bool isBridge = IsBridgeApp(aumid) && !string.IsNullOrWhiteSpace(rawTitle);
+            NormalizeTrackAndArtist(ref rawTitle, ref artist);
             string sourceApp = FormatSourceAppName(aumid, artist);
             string title = string.IsNullOrEmpty(rawTitle) ? sourceApp : rawTitle;
             byte[]? sourceAppIconBytes = await AppIconResolver.ResolveFromAumidAsync(aumid, sizePx: 64);
@@ -249,7 +390,19 @@ internal sealed class MediaSessionService : IDisposable
                 EndTime: endTime,
                 Position: position,
                 TimelineUpdatedAt: timelineUpdatedAt,
-                SourceAppIconBytes: sourceAppIconBytes));
+                SourceAppIconBytes: sourceAppIconBytes,
+                SourceAumid: aumid,
+                CanPlay: canPlay,
+                CanPause: canPause,
+                CanPlayPauseToggle: canToggle,
+                CanPrevious: canPrev,
+                CanNext: canNext,
+                CanSeek: canSeek,
+                CanShuffle: canShuffle,
+                IsShuffleActive: isShuffleActive,
+                CanRepeat: canRepeat,
+                AutoRepeatMode: autoRepeatMode,
+                PlaybackType: playbackType));
         }
         finally
         {
@@ -291,7 +444,15 @@ internal sealed class MediaSessionService : IDisposable
             return current;
         }
 
-        // 4. Fall back to any active bridge session (NectarLink, Phone Link, KDE Connect, unknown AUMID).
+        // 4. Fall back to any dedicated local music player or active bridge session.
+        foreach (var session in sessions)
+        {
+            if (IsDedicatedMusicPlayer(session.SourceAppUserModelId) && IsSessionDisplayable(session))
+            {
+                return session;
+            }
+        }
+
         foreach (var session in sessions)
         {
             if (IsBridgeApp(session.SourceAppUserModelId) && IsSessionDisplayable(session))
@@ -403,9 +564,10 @@ internal sealed class MediaSessionService : IDisposable
     private static unsafe bool TryActivateSourceApp(string aumid, MediaInfo media)
     {
         bool isPackagedAumid = aumid.Contains('!');
+        bool isDedicatedPlayer = IsDedicatedMusicPlayer(aumid);
 
         if (TryFindMatchingWindow(aumid, media, out nint matchedHwnd, out bool titleMatched) &&
-            (!isPackagedAumid || titleMatched))
+            (!isPackagedAumid || titleMatched || isDedicatedPlayer))
         {
             return BringWindowToForeground(matchedHwnd);
         }
@@ -631,8 +793,15 @@ internal sealed class MediaSessionService : IDisposable
         if (lower.Contains("brave")) tokens.Add("brave");
         if (lower.Contains("opera")) tokens.Add("opera");
         if (lower.Contains("vivaldi")) tokens.Add("vivaldi");
+        if (lower.Contains("arc")) tokens.Add("Arc");
+        if (lower.Contains("zen")) tokens.Add("zen");
         if (lower.Contains("spotify")) tokens.Add("spotify");
         if (lower.Contains("vlc")) tokens.Add("vlc");
+        if (lower.Contains("tidal")) tokens.Add("TIDAL");
+        if (lower.Contains("deezer")) tokens.Add("Deezer");
+        if (lower.Contains("foobar")) tokens.Add("foobar2000");
+        if (lower.Contains("musicbee")) tokens.Add("MusicBee");
+        if (lower.Contains("aimp")) tokens.Add("AIMP");
         if (lower.Contains("applemusic")) tokens.Add("AppleMusic");
         if (lower.Contains("zunemusic") || lower.Contains("mediaplayer")) tokens.Add("Microsoft.Media.Player");
 
@@ -794,6 +963,8 @@ internal sealed class MediaSessionService : IDisposable
         lowerAumid.Contains("brave") ||
         lowerAumid.Contains("opera") ||
         lowerAumid.Contains("vivaldi") ||
+        lowerAumid.Contains("arc") ||
+        lowerAumid.Contains("zen") ||
         lowerAumid.Contains("vlc") ||
         lowerAumid.Contains("zunemusic") ||
         lowerAumid.Contains("mediaplayer") ||
@@ -805,11 +976,189 @@ internal sealed class MediaSessionService : IDisposable
         lowerAumid.Contains("foobar") ||
         lowerAumid.Contains("musicbee") ||
         lowerAumid.Contains("potplayer") ||
+        lowerAumid.Contains("mpc-hc") ||
+        lowerAumid.Contains("mpc-be") ||
         lowerAumid.Contains("mpv") ||
         lowerAumid.Contains("deezer") ||
         lowerAumid.Contains("qobuz") ||
+        lowerAumid.Contains("amazonmusic") ||
+        lowerAumid.Contains("soundcloud") ||
         lowerAumid.Contains("aimp") ||
         lowerAumid.Contains("winamp");
+
+    private static bool IsDedicatedMusicPlayer(string? aumid)
+    {
+        if (string.IsNullOrWhiteSpace(aumid))
+        {
+            return false;
+        }
+
+        string lower = aumid.ToLowerInvariant();
+        return lower.Contains("spotify") ||
+               lower.Contains("applemusic") ||
+               lower.Contains("itunes") ||
+               lower.Contains("tidal") ||
+               lower.Contains("deezer") ||
+               lower.Contains("qobuz") ||
+               lower.Contains("amazonmusic") ||
+               lower.Contains("youtubemusic") ||
+               lower.Contains("musicbee") ||
+               lower.Contains("foobar") ||
+               lower.Contains("aimp") ||
+               lower.Contains("zunemusic") ||
+               lower.Contains("mediaplayer");
+    }
+
+    private static bool IsSpotifySession(string? aumid, string? sourceAppName) =>
+        (!string.IsNullOrWhiteSpace(aumid) && aumid.Contains("spotify", StringComparison.OrdinalIgnoreCase)) ||
+        (!string.IsNullOrWhiteSpace(sourceAppName) && sourceAppName.Equals("Spotify", StringComparison.OrdinalIgnoreCase));
+
+    private static void NormalizeTrackAndArtist(ref string rawTitle, ref string artist)
+    {
+        if (artist.EndsWith(" - Topic", StringComparison.OrdinalIgnoreCase))
+        {
+            artist = artist[..^8].Trim();
+        }
+
+        if (rawTitle.EndsWith(" - YouTube", StringComparison.OrdinalIgnoreCase))
+        {
+            rawTitle = rawTitle[..^10].Trim();
+        }
+        else if (rawTitle.EndsWith(" | Spotify", StringComparison.OrdinalIgnoreCase))
+        {
+            rawTitle = rawTitle[..^10].Trim();
+        }
+
+        if (string.IsNullOrWhiteSpace(artist) && !string.IsNullOrWhiteSpace(rawTitle))
+        {
+            int sep = rawTitle.IndexOf(" - ", StringComparison.Ordinal);
+            if (sep > 1 && sep + 3 < rawTitle.Length)
+            {
+                string candidateArtist = rawTitle[..sep].Trim();
+                string candidateTitle = rawTitle[(sep + 3)..].Trim();
+                if (!string.IsNullOrWhiteSpace(candidateArtist) && !string.IsNullOrWhiteSpace(candidateTitle))
+                {
+                    artist = candidateArtist;
+                    rawTitle = candidateTitle;
+                }
+            }
+        }
+    }
+
+    private static void TrySendSpotifyLikeShortcut(string aumid, MediaInfo media)
+    {
+        try
+        {
+            if (!TryFindMatchingWindow(aumid, media, out nint spotifyHwnd, out _) || spotifyHwnd == 0)
+            {
+                return;
+            }
+
+            nint prevFg = NativeMethods.GetForegroundWindow();
+            bool wasIconic = NativeMethods.IsIconic(spotifyHwnd);
+
+            if (!BringWindowToForeground(spotifyHwnd))
+            {
+                return;
+            }
+
+            Thread.Sleep(wasIconic ? 90 : 40);
+
+            try
+            {
+                NativeMethods.keybd_event(NativeMethods.VK_MENU, 0, 0, 0);
+                NativeMethods.keybd_event(NativeMethods.VK_SHIFT, 0, 0, 0);
+                NativeMethods.keybd_event(NativeMethods.VK_B, 0, 0, 0);
+                Thread.Sleep(25);
+            }
+            finally
+            {
+                NativeMethods.keybd_event(NativeMethods.VK_B, 0, NativeMethods.KEYEVENTF_KEYUP, 0);
+                NativeMethods.keybd_event(NativeMethods.VK_SHIFT, 0, NativeMethods.KEYEVENTF_KEYUP, 0);
+                NativeMethods.keybd_event(NativeMethods.VK_MENU, 0, NativeMethods.KEYEVENTF_KEYUP, 0);
+            }
+
+            Thread.Sleep(45);
+
+            if (wasIconic)
+            {
+                NativeMethods.ShowWindow(spotifyHwnd, NativeMethods.SW_MINIMIZE);
+            }
+
+            if (prevFg != 0 && prevFg != spotifyHwnd)
+            {
+                BringWindowToForeground(prevFg);
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private static string ResolveLikedTracksPath()
+    {
+        string folder;
+        try
+        {
+            folder = ApplicationData.Current.LocalFolder.Path;
+        }
+        catch
+        {
+            folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "WinIsland");
+        }
+
+        Directory.CreateDirectory(folder);
+        return Path.Combine(folder, "liked_tracks.json");
+    }
+
+    private void LoadLikedTracks()
+    {
+        try
+        {
+            if (!File.Exists(_likedTracksPath))
+            {
+                return;
+            }
+
+            string json = File.ReadAllText(_likedTracksPath);
+            var list = JsonSerializer.Deserialize(json, LikedTracksJsonContext.Default.ListString);
+            if (list is null)
+            {
+                return;
+            }
+
+            foreach (string key in list)
+            {
+                if (!string.IsNullOrWhiteSpace(key))
+                {
+                    _likedTracks.Add(key);
+                }
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private void SaveLikedTracks()
+    {
+        try
+        {
+            List<string> snapshot = [.. _likedTracks];
+            if (snapshot.Count > 1000)
+            {
+                snapshot = snapshot.GetRange(snapshot.Count - 1000, 1000);
+            }
+
+            string json = JsonSerializer.Serialize(snapshot, LikedTracksJsonContext.Default.ListString);
+            File.WriteAllText(_likedTracksPath, json);
+        }
+        catch
+        {
+        }
+    }
 
     private static string FormatSourceAppName(string? aumid, string artist)
     {
@@ -825,6 +1174,7 @@ internal sealed class MediaSessionService : IDisposable
         if (lower.Contains("yourphone") || lower.Contains("phonelink")) return "Vincular ao Celular";
         if (lower.Contains("kdeconnect")) return "KDE Connect";
         if (lower.Contains("spotify")) return "Spotify";
+        if (lower.Contains("youtubemusic")) return "YouTube Music";
         if (lower.Contains("msedge")) return "Edge";
         if (lower.Contains("chrome")) return "Chrome";
         if (lower.Contains("firefox")) return "Firefox";
@@ -835,6 +1185,13 @@ internal sealed class MediaSessionService : IDisposable
         if (lower.Contains("zunemusic") || lower.Contains("mediaplayer")) return "Media Player";
         if (lower.Contains("applemusic")) return "Apple Music";
         if (lower.Contains("tidal")) return "TIDAL";
+        if (lower.Contains("deezer")) return "Deezer";
+        if (lower.Contains("qobuz")) return "Qobuz";
+        if (lower.Contains("amazonmusic")) return "Amazon Music";
+        if (lower.Contains("soundcloud")) return "SoundCloud";
+        if (lower.Contains("foobar")) return "foobar2000";
+        if (lower.Contains("musicbee")) return "MusicBee";
+        if (lower.Contains("aimp")) return "AIMP";
         if (lower.Contains("youtube")) return "YouTube";
         if (lower.Contains("discord")) return "Discord";
 
@@ -880,4 +1237,9 @@ internal sealed class MediaSessionService : IDisposable
 
         _refreshGate.Dispose();
     }
+}
+
+[JsonSerializable(typeof(List<string>))]
+internal sealed partial class LikedTracksJsonContext : JsonSerializerContext
+{
 }

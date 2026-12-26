@@ -15,6 +15,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Windows.Graphics;
+using Windows.Media;
 using WinIsland.Helpers;
 using WinIsland.Interop;
 using WinIsland.Models;
@@ -24,7 +25,7 @@ namespace WinIsland;
 
 public sealed partial class MainWindow : Window
 {
-    private const double OverlayWidthDip = 560;
+    private const double OverlayWidthDip = 780;
     private const double OverlayHeightDip = 520;
     private const double FloatingTopOffsetDip = 10;
     private const double NotchTopOffsetDip = 0;
@@ -37,8 +38,10 @@ public sealed partial class MainWindow : Window
     private const double ClockPillHeight = 56;
     private const double MediaPillCompactWidth = 324;
     private const double MediaPillCompactHeight = 56;
-    private const double MediaPillExpandedWidth = 392;
-    private const double MediaPillExpandedHeight = 192;
+    private const double MediaPillExpandedWidth = 408;
+    private const double MediaPillExpandedHeight = 194;
+    private const double MediaPillLyricsExpandedWidth = 704;
+    private const double MediaPillLyricsExpandedHeight = 210;
     private const double WeatherPillWidth = 392;
     private const double WeatherDetailsHeight = 156;
     private const double CalendarPillWidth = 344;
@@ -70,6 +73,7 @@ public sealed partial class MainWindow : Window
 
     private readonly SettingsService _settingsService = new();
     private readonly MediaSessionService _mediaService = new();
+    private readonly LyricsService _lyricsService = new();
     private readonly NotificationService _notificationService = new();
     private readonly SystemEventsService _systemEventsService;
     private readonly WeatherService _weatherService;
@@ -102,10 +106,17 @@ public sealed partial class MainWindow : Window
     private CancellationTokenSource? _controlPageAnimCts;
     private CancellationTokenSource? _sysEventAnimCts;
     private CancellationTokenSource? _coverBounceCts;
+    private CancellationTokenSource? _lyricsFetchCts;
+    private CancellationTokenSource? _likeAnimCts;
 
     private IslandDisplayMode _currentMode = IslandDisplayMode.Hidden;
     private Control? _currentActivePanel;
     private MediaInfo _currentMedia = MediaInfo.Empty;
+    private TrackLyrics _currentLyrics = TrackLyrics.Empty();
+    private string _lyricsTrackKey = string.Empty;
+    private bool _isLyricsPaneOpen;
+    private readonly List<(Button RowButton, TextBlock RowText, TimeSpan? Timestamp)> _lyricRowEntries = [];
+    private int _activeLyricIndex = -1;
     private MediaAdaptivePalette? _mediaPalette;
     private Color? _wallpaperAccentColor;
     private byte[]? _lastArtworkBytes;
@@ -294,8 +305,15 @@ public sealed partial class MainWindow : Window
             _ = SearchPillWeatherLocationsAsync();
         };
 
-        _mediaTimelineTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
-        _mediaTimelineTimer.Tick += (_, _) => UpdateMediaElapsedText();
+        _mediaTimelineTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        _mediaTimelineTimer.Tick += (_, _) =>
+        {
+            UpdateMediaElapsedText();
+            if (_isLyricsPaneOpen && _currentLyrics.IsSynced)
+            {
+                UpdateLyricsHighlight(forceScroll: false);
+            }
+        };
 
         _handlePreviewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2600) };
         _handlePreviewTimer.Tick += (_, _) =>
@@ -1090,8 +1108,16 @@ public sealed partial class MainWindow : Window
             case IslandDisplayMode.Media:
                 if (_isMediaExpanded)
                 {
-                    targetW = Math.Clamp(MediaPillExpandedWidth + widthDelta * 0.5, 360.0, 440.0);
-                    targetH = Math.Clamp(MediaPillExpandedHeight + Math.Max(-6.0, heightDelta), 186.0, 226.0);
+                    if (_isLyricsPaneOpen && _currentLyrics.HasLyrics)
+                    {
+                        targetW = Math.Clamp(MediaPillLyricsExpandedWidth + widthDelta * 0.5, 648.0, 748.0);
+                        targetH = Math.Clamp(MediaPillLyricsExpandedHeight + Math.Max(-4.0, heightDelta), 198.0, 240.0);
+                    }
+                    else
+                    {
+                        targetW = Math.Clamp(MediaPillExpandedWidth + widthDelta * 0.5, 384.0, 452.0);
+                        targetH = Math.Clamp(MediaPillExpandedHeight + Math.Max(-6.0, heightDelta), 188.0, 226.0);
+                    }
                     bottomCornerRadius = 30;
                 }
                 else
@@ -2258,6 +2284,7 @@ public sealed partial class MainWindow : Window
             EqBar3.Background = mediaAccentBrush;
             EqBar4.Background = new SolidColorBrush(midEq);
 
+            ApplyMediaTransportButtonColors(pal.AccentColor);
             ApplyControlCenterIconColors(effectiveAccent);
             ApplyControlCenterSliderAccent(effectiveAccent);
             if (_currentMode == IslandDisplayMode.Calendar)
@@ -2282,6 +2309,7 @@ public sealed partial class MainWindow : Window
             MediaSourceText.Foreground = accentBrush;
             MediaProgressFill.Background = accentBrush;
             MediaProgressThumb.Background = accentBrush;
+            ApplyMediaTransportButtonColors(effectiveAccent);
 
             PlayPauseButton.ClearValue(BackgroundProperty);
             CompactPlayPauseButton.ClearValue(BackgroundProperty);
@@ -2647,6 +2675,15 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        if (_currentMode == IslandDisplayMode.Media &&
+            _isMediaExpanded &&
+            _isLyricsPaneOpen &&
+            e.Source is Visual mediaSrc &&
+            IsDescendantOf(mediaSrc, MediaLyricsPanel))
+        {
+            return;
+        }
+
         var point = e.GetCurrentPoint(IslandPill);
         if (!point.Properties.IsLeftButtonPressed)
         {
@@ -2773,7 +2810,9 @@ public sealed partial class MainWindow : Window
                     return;
                 }
 
-                if (!_isMediaExpanded || !IsPointInsideElement(releasePos, MediaProgressTrack))
+                if (!_isMediaExpanded ||
+                    (!IsPointInsideElement(releasePos, MediaProgressTrack) &&
+                     !(_isLyricsPaneOpen && MediaLyricsPanel.IsVisible && IsPointInsideElement(releasePos, MediaLyricsPanel))))
                 {
                     SetMediaExpanded(!_isMediaExpanded);
                 }
@@ -3770,6 +3809,8 @@ public sealed partial class MainWindow : Window
         EqualizerBars.IsVisible = media.IsPlaying;
         PausedIndicatorIcon.IsVisible = !media.IsPlaying;
 
+        UpdateMediaCapabilitiesUi(media);
+        RefreshLyricsForTrack(media);
         UpdateMediaTimelineUiAndAnimation();
 
         if (titleChanged)
@@ -3880,6 +3921,322 @@ public sealed partial class MainWindow : Window
     {
         CompactMediaPanel.IsVisible = !_isMediaExpanded;
         ExpandedMediaPanel.IsVisible = _isMediaExpanded;
+        SyncLyricsPaneVisibility();
+    }
+
+    private void SyncLyricsPaneVisibility()
+    {
+        bool showLyrics = _isMediaExpanded && _isLyricsPaneOpen && _currentLyrics.HasLyrics;
+        MediaLyricsDivider.IsVisible = showLyrics;
+        MediaLyricsPanel.IsVisible = showLyrics;
+        ApplyMediaTransportButtonColors(_mediaPalette?.AccentColor ?? ResolveEffectiveAccentColor());
+    }
+
+    private void UpdateMediaCapabilitiesUi(MediaInfo media)
+    {
+        PrevButton.IsEnabled = media.CanPrevious;
+        PrevButton.Opacity = media.CanPrevious ? 1.0 : 0.42;
+        CompactPrevButton.IsEnabled = media.CanPrevious;
+        CompactPrevButton.Opacity = media.CanPrevious ? 1.0 : 0.42;
+
+        NextButton.IsEnabled = media.CanNext;
+        NextButton.Opacity = media.CanNext ? 1.0 : 0.42;
+        CompactNextButton.IsEnabled = media.CanNext;
+        CompactNextButton.Opacity = media.CanNext ? 1.0 : 0.42;
+
+        bool canTogglePlay = media.CanPlayPauseToggle || media.CanPlay || media.CanPause;
+        PlayPauseButton.IsEnabled = canTogglePlay;
+        CompactPlayPauseButton.IsEnabled = canTogglePlay;
+
+        ShuffleButton.IsVisible = media.CanShuffle;
+        RepeatButton.IsVisible = media.CanRepeat;
+        RepeatGlyph.Text = media.AutoRepeatMode == MediaPlaybackAutoRepeatMode.Track ? "\uE8ED" : "\uE8EE";
+
+        bool isLiked = _mediaService.IsCurrentTrackLiked();
+        LikeButton.IsVisible = media.HasSession && !string.IsNullOrWhiteSpace(media.Title);
+        LikeGlyph.Text = isLiked ? "\uEB52" : "\uEB51";
+
+        LyricsButton.IsVisible = _currentLyrics.HasLyrics;
+        ApplyMediaTransportButtonColors(_mediaPalette?.AccentColor ?? ResolveEffectiveAccentColor());
+    }
+
+    private void ApplyMediaTransportButtonColors(Color accentColor)
+    {
+        bool isLiked = _mediaService.IsCurrentTrackLiked();
+        bool isSpotify = _currentMedia.SourceAppName.Equals("Spotify", StringComparison.OrdinalIgnoreCase);
+        Color likeActiveColor = isSpotify
+            ? Color.FromArgb(0xFF, 0x1D, 0xB9, 0x54)
+            : Color.FromArgb(0xFF, 0xF4, 0x3F, 0x5E);
+
+        LikeGlyph.Foreground = new SolidColorBrush(isLiked ? likeActiveColor : Color.FromArgb(0xFF, 0xD4, 0xD4, 0xD8));
+        LikeButton.Background = new SolidColorBrush(isLiked
+            ? Color.FromArgb(0x24, likeActiveColor.R, likeActiveColor.G, likeActiveColor.B)
+            : Color.FromArgb(0x00, 0x00, 0x00, 0x00));
+
+        var accentBrush = new SolidColorBrush(accentColor);
+        var mutedBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0xD4, 0xD4, 0xD8));
+        var activeBgBrush = new SolidColorBrush(Color.FromArgb(0x28, accentColor.R, accentColor.G, accentColor.B));
+        var clearBgBrush = new SolidColorBrush(Color.FromArgb(0x00, 0x00, 0x00, 0x00));
+
+        ShuffleGlyph.Foreground = _currentMedia.IsShuffleActive ? accentBrush : mutedBrush;
+        ShuffleButton.Background = _currentMedia.IsShuffleActive ? activeBgBrush : clearBgBrush;
+
+        bool repeatOn = _currentMedia.AutoRepeatMode != MediaPlaybackAutoRepeatMode.None;
+        RepeatGlyph.Foreground = repeatOn ? accentBrush : mutedBrush;
+        RepeatButton.Background = repeatOn ? activeBgBrush : clearBgBrush;
+
+        bool lyricsOn = _isLyricsPaneOpen && _currentLyrics.HasLyrics;
+        LyricsGlyph.Foreground = lyricsOn ? accentBrush : mutedBrush;
+        LyricsButton.Background = lyricsOn ? activeBgBrush : clearBgBrush;
+    }
+
+    private void RefreshLyricsForTrack(MediaInfo media)
+    {
+        string trackKey = media.TrackKey;
+        if (string.Equals(_lyricsTrackKey, trackKey, StringComparison.Ordinal))
+        {
+            LyricsButton.IsVisible = _currentLyrics.HasLyrics;
+            return;
+        }
+
+        _lyricsTrackKey = trackKey;
+        AnimHelper.CancelAndReset(ref _lyricsFetchCts);
+
+        if (!media.HasSession || string.IsNullOrEmpty(trackKey))
+        {
+            ApplyLoadedLyrics(TrackLyrics.Empty());
+            return;
+        }
+
+        if (_lyricsService.TryGetCached(trackKey, out var cached))
+        {
+            ApplyLoadedLyrics(cached);
+            return;
+        }
+
+        // Hide button immediately until lyrics availability for the new track is confirmed.
+        ApplyLoadedLyrics(TrackLyrics.Empty(trackKey));
+
+        _lyricsFetchCts = new CancellationTokenSource();
+        var ct = _lyricsFetchCts.Token;
+        _ = FetchLyricsAsync(media, trackKey, ct);
+    }
+
+    private async Task FetchLyricsAsync(MediaInfo media, string trackKey, CancellationToken ct)
+    {
+        try
+        {
+            var result = await _lyricsService.GetLyricsAsync(media, ct);
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_isClosing || ct.IsCancellationRequested || !string.Equals(_lyricsTrackKey, trackKey, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                ApplyLoadedLyrics(result);
+            });
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
+        }
+    }
+
+    private void ApplyLoadedLyrics(TrackLyrics lyrics)
+    {
+        bool hadShownLyrics = _isMediaExpanded && _isLyricsPaneOpen && _currentLyrics.HasLyrics;
+        _currentLyrics = lyrics;
+        _activeLyricIndex = -1;
+        LyricsButton.IsVisible = lyrics.HasLyrics;
+        BuildLyricsUi(lyrics);
+
+        bool nowShowingLyrics = _isMediaExpanded && _isLyricsPaneOpen && lyrics.HasLyrics;
+        SyncLyricsPaneVisibility();
+
+        if (_currentMode == IslandDisplayMode.Media && _isMediaExpanded && hadShownLyrics != nowShowingLyrics)
+        {
+            ResizeMediaPillForLyricsChange();
+        }
+        else if (nowShowingLyrics && lyrics.IsSynced)
+        {
+            UpdateLyricsHighlight(forceScroll: true);
+        }
+    }
+
+    private void BuildLyricsUi(TrackLyrics lyrics)
+    {
+        _lyricRowEntries.Clear();
+        MediaLyricsStack.Children.Clear();
+
+        if (!lyrics.HasLyrics)
+        {
+            return;
+        }
+
+        MediaLyricsBadgeText.Text = lyrics.IsSynced ? "Sincronizada" : "Letra";
+
+        foreach (var line in lyrics.Lines)
+        {
+            var tb = new TextBlock
+            {
+                Text = line.Text,
+                FontSize = 12.5,
+                FontWeight = FontWeight.Normal,
+                Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0xD4, 0xD4, 0xD8)),
+                Opacity = lyrics.IsSynced ? 0.56 : 0.90,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 18
+            };
+
+            var rowBtn = new Button
+            {
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(6, 4),
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+                IsHitTestVisible = line.Timestamp.HasValue && _currentMedia.CanSeek,
+                Content = tb
+            };
+
+            if (line.Timestamp is { } ts)
+            {
+                rowBtn.Click += async (_, _) =>
+                {
+                    _keepMediaWhileEngaged = true;
+                    if (_currentMedia.CanSeek && _currentMedia.HasTimeline)
+                    {
+                        await _mediaService.SeekAsync(_currentMedia.StartTime + ts);
+                    }
+                };
+            }
+
+            _lyricRowEntries.Add((rowBtn, tb, line.Timestamp));
+            MediaLyricsStack.Children.Add(rowBtn);
+        }
+
+        MediaLyricsScrollViewer.Offset = new Vector(0, 0);
+    }
+
+    private void UpdateLyricsHighlight(bool forceScroll)
+    {
+        if (!_currentLyrics.HasLyrics || !_currentLyrics.IsSynced || _lyricRowEntries.Count == 0)
+        {
+            return;
+        }
+
+        TimeSpan pos = _currentMedia.ComputePosition(DateTimeOffset.UtcNow);
+        int activeIdx = -1;
+
+        for (int i = 0; i < _lyricRowEntries.Count; i++)
+        {
+            if (_lyricRowEntries[i].Timestamp is { } ts && ts <= pos + TimeSpan.FromMilliseconds(180))
+            {
+                activeIdx = i;
+            }
+            else if (_lyricRowEntries[i].Timestamp is { } tsFuture && tsFuture > pos + TimeSpan.FromMilliseconds(180))
+            {
+                break;
+            }
+        }
+
+        if (!forceScroll && activeIdx == _activeLyricIndex)
+        {
+            return;
+        }
+
+        _activeLyricIndex = activeIdx;
+        Color activeTextColor = Colors.White;
+        Color pastTextColor = Color.FromArgb(0xFF, 0xA1, 0xA1, 0xAA);
+        Color futureTextColor = Color.FromArgb(0xFF, 0xD4, 0xD4, 0xD8);
+
+        for (int i = 0; i < _lyricRowEntries.Count; i++)
+        {
+            var (_, tb, _) = _lyricRowEntries[i];
+            if (i == activeIdx)
+            {
+                tb.Foreground = new SolidColorBrush(activeTextColor);
+                tb.FontWeight = FontWeight.SemiBold;
+                tb.FontSize = 13;
+                tb.Opacity = 1.0;
+            }
+            else if (activeIdx >= 0 && i < activeIdx)
+            {
+                tb.Foreground = new SolidColorBrush(pastTextColor);
+                tb.FontWeight = FontWeight.Normal;
+                tb.FontSize = 12;
+                tb.Opacity = 0.42;
+            }
+            else
+            {
+                tb.Foreground = new SolidColorBrush(futureTextColor);
+                tb.FontWeight = FontWeight.Normal;
+                tb.FontSize = 12;
+                tb.Opacity = 0.62;
+            }
+        }
+
+        if (activeIdx >= 0 && _isMediaExpanded && _isLyricsPaneOpen && MediaLyricsPanel.IsVisible)
+        {
+            Dispatcher.UIThread.Post(() => ScrollActiveLyricIntoView(activeIdx), DispatcherPriority.Background);
+        }
+    }
+
+    private void ScrollActiveLyricIntoView(int activeIdx)
+    {
+        if (activeIdx < 0 || activeIdx >= _lyricRowEntries.Count)
+        {
+            return;
+        }
+
+        var rowBtn = _lyricRowEntries[activeIdx].RowButton;
+        double viewportH = MediaLyricsScrollViewer.Viewport.Height;
+        double extentH = MediaLyricsScrollViewer.Extent.Height;
+        if (viewportH <= 1 || extentH <= viewportH)
+        {
+            return;
+        }
+
+        var posInStack = rowBtn.TranslatePoint(new Point(0, 0), MediaLyricsStack);
+        if (posInStack is not { } origin)
+        {
+            return;
+        }
+
+        double centerY = origin.Y + rowBtn.Bounds.Height * 0.5;
+        double targetOffset = Math.Clamp(centerY - viewportH * 0.42, 0.0, extentH - viewportH);
+        MediaLyricsScrollViewer.Offset = new Vector(0, targetOffset);
+    }
+
+    private void ResizeMediaPillForLyricsChange()
+    {
+        ComputeModePillDimensions(IslandDisplayMode.Media, out double targetW, out double targetH, out double corner);
+        _targetPillWidth = targetW;
+        _targetPillHeight = targetH;
+        _currentCornerRadius = corner;
+        ApplyPillCornerRadius(corner);
+        AnimatePillDimensions(targetW, targetH);
+        PlayPillMorphBounce(PanelExpandAnchor.Center);
+        UpdateSatellites(IslandDisplayMode.Media, IslandDisplayMode.Media, animate: true);
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            UpdateTitleMarquee(forceRestart: true);
+            UpdateMediaTimelineUiAndAnimation();
+            if (_isLyricsPaneOpen && _currentLyrics.IsSynced)
+            {
+                UpdateLyricsHighlight(forceScroll: true);
+            }
+        }, DispatcherPriority.Background);
     }
 
     private void SetMediaExpanded(bool expanded)
@@ -3921,6 +4278,10 @@ public sealed partial class MainWindow : Window
             {
                 UpdateTitleMarquee(forceRestart: true);
                 UpdateMediaTimelineUiAndAnimation();
+                if (_isLyricsPaneOpen && _currentLyrics.IsSynced)
+                {
+                    UpdateLyricsHighlight(forceScroll: true);
+                }
             }
             else
             {
@@ -4344,6 +4705,50 @@ public sealed partial class MainWindow : Window
         await _mediaService.SkipNextAsync();
     }
 
+    private async void OnLikeClick(object? sender, RoutedEventArgs e)
+    {
+        _keepMediaWhileEngaged = true;
+        AnimHelper.CancelAndReset(ref _likeAnimCts);
+        _likeAnimCts = new CancellationTokenSource();
+        AnimHelper.EnsureTransforms(LikeButton, out _, out var st, out _);
+        var spring = AnimHelper.CreateSpring(320, 18);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleXProperty, 0.72d, 1d, 240, spring, _likeAnimCts.Token);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, 0.72d, 1d, 240, spring, _likeAnimCts.Token);
+
+        await _mediaService.ToggleLikeCurrentTrackAsync();
+        bool isLiked = _mediaService.IsCurrentTrackLiked();
+        LikeGlyph.Text = isLiked ? "\uEB52" : "\uEB51";
+        ApplyMediaTransportButtonColors(_mediaPalette?.AccentColor ?? ResolveEffectiveAccentColor());
+    }
+
+    private async void OnShuffleClick(object? sender, RoutedEventArgs e)
+    {
+        _keepMediaWhileEngaged = true;
+        await _mediaService.ToggleShuffleAsync();
+    }
+
+    private async void OnRepeatClick(object? sender, RoutedEventArgs e)
+    {
+        _keepMediaWhileEngaged = true;
+        await _mediaService.CycleRepeatAsync();
+    }
+
+    private void OnLyricsButtonClick(object? sender, RoutedEventArgs e)
+    {
+        _keepMediaWhileEngaged = true;
+        if (!_currentLyrics.HasLyrics)
+        {
+            return;
+        }
+
+        _isLyricsPaneOpen = !_isLyricsPaneOpen;
+        SyncLyricsPaneVisibility();
+        if (_currentMode == IslandDisplayMode.Media && _isMediaExpanded)
+        {
+            ResizeMediaPillForLyricsChange();
+        }
+    }
+
     private void OnDismissNotificationClick(object? sender, RoutedEventArgs e)
     {
         _alertDismissTimer.Stop();
@@ -4616,12 +5021,15 @@ public sealed partial class MainWindow : Window
         AnimHelper.CancelAndReset(ref _controlPageAnimCts);
         AnimHelper.CancelAndReset(ref _sysEventAnimCts);
         AnimHelper.CancelAndReset(ref _coverBounceCts);
+        AnimHelper.CancelAndReset(ref _lyricsFetchCts);
+        AnimHelper.CancelAndReset(ref _likeAnimCts);
 
         _weatherService.Dispose();
         _systemEventsService.Dispose();
         _voiceRecorderService.Dispose();
         _webcamTrigger.Dispose();
         _mediaService.Dispose();
+        _lyricsService.Dispose();
         _notificationService.Dispose();
         _trayIcon?.Dispose();
         _blurOverlay?.Dispose();

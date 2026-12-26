@@ -34,10 +34,15 @@ internal static unsafe partial class NativeMethods
     public const int SW_HIDE = 0;
     public const int SW_SHOWNOACTIVATE = 4;
     public const int SW_SHOW = 5;
+    public const int SW_MINIMIZE = 6;
     public const int SW_RESTORE = 9;
     public const uint GW_OWNER = 4;
     public const uint CLSCTX_LOCAL_SERVER = 4;
     public const uint MONITOR_DEFAULTTOPRIMARY = 1;
+    public const byte VK_SHIFT = 0x10;
+    public const byte VK_MENU = 0x12;
+    public const byte VK_B = 0x42;
+    public const byte VK_L = 0x4C;
     public const byte VK_LWIN = 0x5B;
     public const byte VK_V = 0x56;
     public const uint KEYEVENTF_KEYUP = 0x0002;

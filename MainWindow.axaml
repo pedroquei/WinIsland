@@ -3,7 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:Class="WinIsland.MainWindow"
     Title="WinIsland"
-    Width="560"
+    Width="780"
     Height="520"
     SystemDecorations="None"
     ShowInTaskbar="False"
@@ -340,204 +340,305 @@
                         <Grid
                             x:Name="ExpandedMediaPanel"
                             Margin="16,12"
-                            RowDefinitions="*,Auto,Auto"
+                            ColumnDefinitions="*,Auto,Auto"
                             IsVisible="False">
 
-                            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                <Border
-                                    x:Name="ExpandedAlbumArtBox"
-                                    Grid.Column="0"
-                                    Width="50"
-                                    Height="50"
-                                    CornerRadius="12"
-                                    BorderBrush="#24FFFFFF"
-                                    BorderThickness="1"
-                                    ClipToBounds="True"
-                                    ToolTip.Tip="Abrir aplicativo"
-                                    VerticalAlignment="Center">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                                            <GradientStop Color="#1E293B" Offset="0" />
-                                            <GradientStop Color="#0F172A" Offset="1" />
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                    <Grid>
+                            <Grid Grid.Column="0" RowDefinitions="*,Auto,Auto">
+                                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                    <Border
+                                        x:Name="ExpandedAlbumArtBox"
+                                        Grid.Column="0"
+                                        Width="50"
+                                        Height="50"
+                                        CornerRadius="12"
+                                        BorderBrush="#24FFFFFF"
+                                        BorderThickness="1"
+                                        ClipToBounds="True"
+                                        ToolTip.Tip="Abrir aplicativo"
+                                        VerticalAlignment="Center">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                                <GradientStop Color="#1E293B" Offset="0" />
+                                                <GradientStop Color="#0F172A" Offset="1" />
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="MediaFallbackIcon"
+                                                Classes="PhosphorIcon"
+                                                Text="&#xE340;"
+                                                FontSize="22"
+                                                Foreground="#94A3B8" />
+                                            <Image
+                                                x:Name="AlbumArtImage"
+                                                Stretch="UniformToFill"
+                                                IsVisible="False" />
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+                                        <Grid
+                                            x:Name="MediaTitleViewport"
+                                            Height="26"
+                                            HorizontalAlignment="Stretch"
+                                            ClipToBounds="True"
+                                            SizeChanged="OnMediaTitleViewportSizeChanged">
+                                            <Canvas Height="26" ClipToBounds="True">
+                                                <StackPanel
+                                                    x:Name="MediaTitleTrack"
+                                                    Canvas.Left="0"
+                                                    Canvas.Top="0"
+                                                    Height="26"
+                                                    Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                                    <TextBlock
+                                                        x:Name="MediaTitleText"
+                                                        Text="Sem mídia"
+                                                        FontWeight="SemiBold"
+                                                        FontSize="14"
+                                                        Foreground="#FFFFFF"
+                                                        VerticalAlignment="Center"
+                                                        TextWrapping="NoWrap" />
+                                                    <Border
+                                                        x:Name="MediaTitleSpacer"
+                                                        Width="44"
+                                                        IsVisible="False" />
+                                                    <TextBlock
+                                                        x:Name="MediaTitleCloneText"
+                                                        Text=""
+                                                        FontWeight="SemiBold"
+                                                        FontSize="14"
+                                                        Foreground="#FFFFFF"
+                                                        VerticalAlignment="Center"
+                                                        TextWrapping="NoWrap"
+                                                        IsVisible="False" />
+                                                </StackPanel>
+                                            </Canvas>
+                                        </Grid>
                                         <TextBlock
-                                            x:Name="MediaFallbackIcon"
-                                            Classes="PhosphorIcon"
-                                            Text="&#xE340;"
-                                            FontSize="22"
-                                            Foreground="#94A3B8" />
-                                        <Image
-                                            x:Name="AlbumArtImage"
-                                            Stretch="UniformToFill"
+                                            x:Name="MediaArtistText"
+                                            Text=""
+                                            FontSize="12"
+                                            Foreground="#D4D4D8"
+                                            TextWrapping="NoWrap"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            x:Name="MediaSourceText"
+                                            Text="Windows"
+                                            FontWeight="Medium"
+                                            FontSize="12"
+                                            Foreground="#60A5FA"
+                                            TextWrapping="NoWrap"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+
+                                    <Grid Grid.Column="2" VerticalAlignment="Top" Margin="0,3,2,0" Width="28" Height="24">
+                                        <StackPanel
+                                            x:Name="EqualizerBars"
+                                            Orientation="Horizontal"
+                                            Spacing="3"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center">
+                                            <Border x:Name="EqBar1" Width="2.8" Height="20" CornerRadius="1.4" Background="#34D399" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+                                            <Border x:Name="EqBar2" Width="2.8" Height="20" CornerRadius="1.4" Background="#2DD4BF" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+                                            <Border x:Name="EqBar3" Width="2.8" Height="20" CornerRadius="1.4" Background="#34D399" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+                                            <Border x:Name="EqBar4" Width="2.8" Height="20" CornerRadius="1.4" Background="#10B981" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+                                        </StackPanel>
+                                        <TextBlock
+                                            x:Name="PausedIndicatorIcon"
+                                            Classes="FluentIcon"
+                                            Text="&#xE769;"
+                                            FontSize="13"
+                                            Foreground="#D4D4D8"
                                             IsVisible="False" />
                                     </Grid>
-                                </Border>
-
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
-                                    <Grid
-                                        x:Name="MediaTitleViewport"
-                                        Height="26"
-                                        HorizontalAlignment="Stretch"
-                                        ClipToBounds="True"
-                                        SizeChanged="OnMediaTitleViewportSizeChanged">
-                                        <Canvas Height="26" ClipToBounds="True">
-                                            <StackPanel
-                                                x:Name="MediaTitleTrack"
-                                                Canvas.Left="0"
-                                                Canvas.Top="0"
-                                                Height="26"
-                                                Orientation="Horizontal"
-                                                VerticalAlignment="Center">
-                                                <TextBlock
-                                                    x:Name="MediaTitleText"
-                                                    Text="Sem mídia"
-                                                    FontWeight="SemiBold"
-                                                    FontSize="14"
-                                                    Foreground="#FFFFFF"
-                                                    VerticalAlignment="Center"
-                                                    TextWrapping="NoWrap" />
-                                                <Border
-                                                    x:Name="MediaTitleSpacer"
-                                                    Width="44"
-                                                    IsVisible="False" />
-                                                <TextBlock
-                                                    x:Name="MediaTitleCloneText"
-                                                    Text=""
-                                                    FontWeight="SemiBold"
-                                                    FontSize="14"
-                                                    Foreground="#FFFFFF"
-                                                    VerticalAlignment="Center"
-                                                    TextWrapping="NoWrap"
-                                                    IsVisible="False" />
-                                            </StackPanel>
-                                        </Canvas>
-                                    </Grid>
-                                    <TextBlock
-                                        x:Name="MediaArtistText"
-                                        Text=""
-                                        FontSize="12"
-                                        Foreground="#D4D4D8"
-                                        TextWrapping="NoWrap"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock
-                                        x:Name="MediaSourceText"
-                                        Text="Windows"
-                                        FontWeight="Medium"
-                                        FontSize="12"
-                                        Foreground="#60A5FA"
-                                        TextWrapping="NoWrap"
-                                        TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-
-                                <Grid Grid.Column="2" VerticalAlignment="Top" Margin="0,3,2,0" Width="28" Height="24">
-                                    <StackPanel
-                                        x:Name="EqualizerBars"
-                                        Orientation="Horizontal"
-                                        Spacing="3"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center">
-                                        <Border x:Name="EqBar1" Width="2.8" Height="20" CornerRadius="1.4" Background="#34D399" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
-                                        <Border x:Name="EqBar2" Width="2.8" Height="20" CornerRadius="1.4" Background="#2DD4BF" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
-                                        <Border x:Name="EqBar3" Width="2.8" Height="20" CornerRadius="1.4" Background="#34D399" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
-                                        <Border x:Name="EqBar4" Width="2.8" Height="20" CornerRadius="1.4" Background="#10B981" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
-                                    </StackPanel>
-                                    <TextBlock
-                                        x:Name="PausedIndicatorIcon"
-                                        Classes="FluentIcon"
-                                        Text="&#xE769;"
-                                        FontSize="13"
-                                        Foreground="#D4D4D8"
-                                        IsVisible="False" />
                                 </Grid>
-                            </Grid>
 
-                            <Grid Grid.Row="1" Margin="0,6,0,2" RowDefinitions="14,Auto" RowSpacing="2">
-                                <Grid
-                                    x:Name="MediaProgressTrack"
-                                    Grid.Row="0"
-                                    Background="Transparent"
-                                    PointerEntered="OnMediaProgressPointerEntered"
-                                    PointerExited="OnMediaProgressPointerExited"
-                                    PointerPressed="OnMediaProgressPointerPressed"
-                                    SizeChanged="OnMediaProgressTrackSizeChanged">
-                                    <Border
-                                        Height="5"
-                                        CornerRadius="2.5"
-                                        Background="#24FFFFFF"
-                                        VerticalAlignment="Center"
-                                        ClipToBounds="True">
+                                <Grid Grid.Row="1" Margin="0,6,0,2" RowDefinitions="14,Auto" RowSpacing="2">
+                                    <Grid
+                                        x:Name="MediaProgressTrack"
+                                        Grid.Row="0"
+                                        Background="Transparent"
+                                        PointerEntered="OnMediaProgressPointerEntered"
+                                        PointerExited="OnMediaProgressPointerExited"
+                                        PointerPressed="OnMediaProgressPointerPressed"
+                                        SizeChanged="OnMediaProgressTrackSizeChanged">
                                         <Border
-                                            x:Name="MediaProgressFill"
                                             Height="5"
                                             CornerRadius="2.5"
+                                            Background="#24FFFFFF"
+                                            VerticalAlignment="Center"
+                                            ClipToBounds="True">
+                                            <Border
+                                                x:Name="MediaProgressFill"
+                                                Height="5"
+                                                CornerRadius="2.5"
+                                                Background="#38BDF8"
+                                                HorizontalAlignment="Stretch"
+                                                RenderTransformOrigin="0%,50%" />
+                                        </Border>
+                                        <Border
+                                            x:Name="MediaProgressThumb"
+                                            Width="10"
+                                            Height="10"
+                                            CornerRadius="5"
                                             Background="#38BDF8"
-                                            HorizontalAlignment="Stretch"
-                                            RenderTransformOrigin="0%,50%" />
-                                    </Border>
-                                    <Border
-                                        x:Name="MediaProgressThumb"
-                                        Width="10"
-                                        Height="10"
-                                        CornerRadius="5"
-                                        Background="#38BDF8"
-                                        BorderBrush="#66000000"
-                                        BorderThickness="0.8"
-                                        Margin="-5,0,0,0"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        IsHitTestVisible="False" />
+                                            BorderBrush="#66000000"
+                                            BorderThickness="0.8"
+                                            Margin="-5,0,0,0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            IsHitTestVisible="False" />
+                                    </Grid>
+
+                                    <Grid Grid.Row="1" MinHeight="20">
+                                        <TextBlock
+                                            x:Name="MediaElapsedText"
+                                            Text="0:00"
+                                            FontSize="12"
+                                            Foreground="#D4D4D8"
+                                            VerticalAlignment="Center"
+                                            HorizontalAlignment="Left" />
+                                        <TextBlock
+                                            x:Name="MediaDurationText"
+                                            Text="0:00"
+                                            FontSize="12"
+                                            Foreground="#D4D4D8"
+                                            VerticalAlignment="Center"
+                                            HorizontalAlignment="Right" />
+                                    </Grid>
                                 </Grid>
 
-                                <Grid Grid.Row="1" MinHeight="20">
-                                    <TextBlock
-                                        x:Name="MediaElapsedText"
-                                        Text="0:00"
-                                        FontSize="12"
-                                        Foreground="#D4D4D8"
-                                        VerticalAlignment="Center"
-                                        HorizontalAlignment="Left" />
-                                    <TextBlock
-                                        x:Name="MediaDurationText"
-                                        Text="0:00"
-                                        FontSize="12"
-                                        Foreground="#D4D4D8"
-                                        VerticalAlignment="Center"
-                                        HorizontalAlignment="Right" />
-                                </Grid>
+                                <StackPanel
+                                    Grid.Row="2"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Spacing="8"
+                                    Margin="0,2,0,0">
+                                    <Button
+                                        x:Name="LikeButton"
+                                        Classes="IslandIconButton"
+                                        Width="32"
+                                        Height="32"
+                                        CornerRadius="16"
+                                        RenderTransformOrigin="50%,50%"
+                                        Click="OnLikeClick"
+                                        ToolTip.Tip="Curtir música">
+                                        <TextBlock x:Name="LikeGlyph" Classes="FluentIcon" Text="&#xEB51;" FontSize="14" />
+                                    </Button>
+
+                                    <Button
+                                        x:Name="ShuffleButton"
+                                        Classes="IslandIconButton"
+                                        Width="32"
+                                        Height="32"
+                                        CornerRadius="16"
+                                        IsVisible="False"
+                                        Click="OnShuffleClick"
+                                        ToolTip.Tip="Ordem aleatória">
+                                        <TextBlock x:Name="ShuffleGlyph" Classes="FluentIcon" Text="&#xE8B1;" FontSize="14" />
+                                    </Button>
+
+                                    <Button
+                                        x:Name="PrevButton"
+                                        Classes="IslandIconButton"
+                                        Click="OnPreviousClick"
+                                        ToolTip.Tip="Anterior">
+                                        <TextBlock Classes="FluentIcon" Text="&#xE892;" FontSize="14" />
+                                    </Button>
+
+                                    <Button
+                                        x:Name="PlayPauseButton"
+                                        Classes="IslandPrimaryButton"
+                                        Click="OnPlayPauseClick"
+                                        ToolTip.Tip="Reproduzir / Pausar">
+                                        <TextBlock x:Name="PlayPauseGlyph" Classes="FluentIcon" Text="&#xE769;" FontSize="15" />
+                                    </Button>
+
+                                    <Button
+                                        x:Name="NextButton"
+                                        Classes="IslandIconButton"
+                                        Click="OnNextClick"
+                                        ToolTip.Tip="Próxima">
+                                        <TextBlock Classes="FluentIcon" Text="&#xE893;" FontSize="14" />
+                                    </Button>
+
+                                    <Button
+                                        x:Name="RepeatButton"
+                                        Classes="IslandIconButton"
+                                        Width="32"
+                                        Height="32"
+                                        CornerRadius="16"
+                                        IsVisible="False"
+                                        Click="OnRepeatClick"
+                                        ToolTip.Tip="Repetir">
+                                        <TextBlock x:Name="RepeatGlyph" Classes="FluentIcon" Text="&#xE8EE;" FontSize="14" />
+                                    </Button>
+
+                                    <Button
+                                        x:Name="LyricsButton"
+                                        Classes="IslandIconButton"
+                                        Width="32"
+                                        Height="32"
+                                        CornerRadius="16"
+                                        IsVisible="False"
+                                        Click="OnLyricsButtonClick"
+                                        ToolTip.Tip="Letras">
+                                        <TextBlock x:Name="LyricsGlyph" Classes="FluentIcon" Text="&#xED1E;" FontSize="14" />
+                                    </Button>
+                                </StackPanel>
                             </Grid>
 
-                            <StackPanel
-                                Grid.Row="2"
-                                Orientation="Horizontal"
-                                HorizontalAlignment="Center"
-                                Spacing="18"
-                                Margin="0,2,0,0">
-                                <Button
-                                    x:Name="PrevButton"
-                                    Classes="IslandIconButton"
-                                    Click="OnPreviousClick"
-                                    ToolTip.Tip="Anterior">
-                                    <TextBlock Classes="FluentIcon" Text="&#xE892;" FontSize="14" />
-                                </Button>
+                            <Border
+                                x:Name="MediaLyricsDivider"
+                                Grid.Column="1"
+                                Width="1"
+                                Background="#1EFFFFFF"
+                                Margin="14,4"
+                                IsVisible="False" />
 
-                                <Button
-                                    x:Name="PlayPauseButton"
-                                    Classes="IslandPrimaryButton"
-                                    Click="OnPlayPauseClick"
-                                    ToolTip.Tip="Reproduzir / Pausar">
-                                    <TextBlock x:Name="PlayPauseGlyph" Classes="FluentIcon" Text="&#xE769;" FontSize="15" />
-                                </Button>
+                            <Grid
+                                x:Name="MediaLyricsPanel"
+                                Grid.Column="2"
+                                Width="264"
+                                RowDefinitions="Auto,*"
+                                RowSpacing="6"
+                                IsVisible="False">
+                                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Margin="4,0,4,0">
+                                    <TextBlock
+                                        Grid.Column="0"
+                                        Classes="FluentIcon"
+                                        Text="&#xE90B;"
+                                        FontSize="12"
+                                        Foreground="#A1A1AA" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="Letras"
+                                        FontWeight="SemiBold"
+                                        FontSize="12"
+                                        Foreground="#E4E4E7"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        x:Name="MediaLyricsBadgeText"
+                                        Grid.Column="2"
+                                        Text="Sincronizada"
+                                        FontWeight="Medium"
+                                        FontSize="11"
+                                        Foreground="#A1A1AA"
+                                        VerticalAlignment="Center" />
+                                </Grid>
 
-                                <Button
-                                    x:Name="NextButton"
-                                    Classes="IslandIconButton"
-                                    Click="OnNextClick"
-                                    ToolTip.Tip="Próxima">
-                                    <TextBlock Classes="FluentIcon" Text="&#xE893;" FontSize="14" />
-                                </Button>
-                            </StackPanel>
+                                <ScrollViewer
+                                    x:Name="MediaLyricsScrollViewer"
+                                    Grid.Row="1"
+                                    VerticalScrollBarVisibility="Auto"
+                                    HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel
+                                        x:Name="MediaLyricsStack"
+                                        Spacing="4"
+                                        Margin="0,2,6,10" />
+                                </ScrollViewer>
+                            </Grid>
                         </Grid>
                     </Grid>
 
