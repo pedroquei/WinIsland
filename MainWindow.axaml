@@ -1,0 +1,1312 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="WinIsland.MainWindow"
+    Title="WinIsland"
+    Width="560"
+    Height="520"
+    SystemDecorations="None"
+    ShowInTaskbar="False"
+    Topmost="True"
+    CanResize="False"
+    ShowActivated="False"
+    Background="Transparent"
+    TransparencyLevelHint="Transparent">
+
+    <Grid
+        x:Name="RootCanvas"
+        Background="Transparent"
+        HorizontalAlignment="Stretch"
+        VerticalAlignment="Stretch"
+        ClipToBounds="False">
+
+        <!-- Optional / preview activation handle at top-center webcam edge -->
+        <Border
+            x:Name="TriggerHandleBorder"
+            Width="280"
+            Height="14"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Margin="0,2,0,0"
+            CornerRadius="7"
+            Background="#36FFFFFF"
+            BorderBrush="#55FFFFFF"
+            BorderThickness="1"
+            IsHitTestVisible="False"
+            IsVisible="False" />
+
+        <!-- Left external circular page button (returns from ControlCenter to active Media) -->
+        <Border
+            x:Name="LeftSatelliteContainer"
+            Width="38"
+            Height="38"
+            CornerRadius="19"
+            BoxShadow="0 2 14 0 #8C000000"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            IsVisible="False">
+            <Button
+                x:Name="LeftSatelliteButton"
+                Classes="IslandSatelliteButton"
+                IsHitTestVisible="False"
+                Click="OnLeftSatelliteClick"
+                ToolTip.Tip="Voltar para mídia">
+                <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock
+                        x:Name="LeftSatelliteDiscIcon"
+                        Classes="PhosphorIcon"
+                        Text="&#xECAC;"
+                        FontSize="20"
+                        Foreground="#E4E4E7" />
+                    <Image
+                        x:Name="LeftSatelliteAppIcon"
+                        Width="22"
+                        Height="22"
+                        Stretch="Uniform"
+                        IsVisible="False"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center" />
+                </Grid>
+            </Button>
+        </Border>
+
+        <!-- Right external circular page button (opens Control Center when on Media) -->
+        <Border
+            x:Name="RightSatelliteContainer"
+            Width="38"
+            Height="38"
+            CornerRadius="19"
+            BoxShadow="0 2 14 0 #8C000000"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            IsVisible="False">
+            <Button
+                x:Name="RightSatelliteButton"
+                Classes="IslandSatelliteButton"
+                IsHitTestVisible="False"
+                Click="OnRightSatelliteClick"
+                ToolTip.Tip="Central de controles">
+                <Grid>
+                    <Viewbox
+                        x:Name="RightSatelliteControlIcon"
+                        Width="16"
+                        Height="16"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                        <Grid Width="16" Height="16" RowDefinitions="*,*" ColumnDefinitions="*,*" RowSpacing="2.5" ColumnSpacing="2.5">
+                            <Border Grid.Row="0" Grid.Column="0" CornerRadius="1.8" Background="#E4E4E7" />
+                            <Border Grid.Row="0" Grid.Column="1" CornerRadius="1.8" Background="#E4E4E7" />
+                            <Border Grid.Row="1" Grid.Column="0" CornerRadius="1.8" Background="#E4E4E7" />
+                            <Border Grid.Row="1" Grid.Column="1" CornerRadius="1.8" Background="#E4E4E7" />
+                        </Grid>
+                    </Viewbox>
+                    <Ellipse
+                        x:Name="RightSatelliteActiveDot"
+                        Width="7"
+                        Height="7"
+                        Fill="#EF4444"
+                        Stroke="#F509090C"
+                        StrokeThickness="1.2"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        IsVisible="False"
+                        Margin="0,5,5,0" />
+                </Grid>
+            </Button>
+        </Border>
+
+        <!-- Main floating Dynamic Island pill / notch -->
+        <Grid
+            x:Name="IslandPillContainer"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top">
+            <Border
+                x:Name="IslandPill"
+                Width="264"
+                Height="56"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                CornerRadius="28"
+                Background="#F509090C"
+                BorderThickness="0"
+                BoxShadow="0 2 18 0 #98000000"
+                SizeChanged="OnIslandPillSizeChanged"
+                IsHitTestVisible="True"
+                PointerPressed="OnPillPointerPressed"
+                PointerMoved="OnPillPointerMoved"
+                PointerReleased="OnPillPointerReleased"
+                PointerCaptureLost="OnPillPointerCaptureLost"
+                PointerWheelChanged="OnPillPointerWheelChanged">
+
+                <Grid x:Name="PillContentHost">
+
+                    <!-- 1. CLOCK VIEW (Page 0 when no media is playing) -->
+                    <Grid
+                        x:Name="ClockView"
+                        Margin="18,0"
+                        ColumnDefinitions="Auto,*,Auto"
+                        Background="Transparent"
+                        IsVisible="True"
+                        Opacity="1">
+
+                        <!-- Left: Compact Clock + Date underneath -->
+                        <StackPanel
+                            x:Name="ClockSummaryPanel"
+                            Grid.Column="0"
+                            Background="Transparent"
+                            Margin="2,0,8,0"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Left"
+                            ToolTip.Tip="Mini calendário"
+                            Spacing="0">
+                            <TextBlock
+                                x:Name="ClockHoursMinutesText"
+                                Text="14:04"
+                                FontWeight="SemiBold"
+                                FontSize="16"
+                                Foreground="#FFFFFF"
+                                HorizontalAlignment="Left" />
+                            <TextBlock
+                                x:Name="DateText"
+                                Text="sex, 11 dez"
+                                FontWeight="Medium"
+                                FontSize="12"
+                                Foreground="#D4D4D8"
+                                HorizontalAlignment="Left" />
+                        </StackPanel>
+
+                        <!-- Center: Clickable target to open Control Center -->
+                        <Grid
+                            x:Name="ClockCenterTrigger"
+                            Grid.Column="1"
+                            Background="Transparent"
+                            ToolTip.Tip="Central de controles" />
+
+                        <!-- Right: Weather condition icon + Temperature -->
+                        <StackPanel
+                            x:Name="WeatherSummaryPanel"
+                            Grid.Column="2"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            Background="Transparent"
+                            Margin="6,4,2,4"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Right">
+                            <TextBlock
+                                x:Name="ClockWeatherIcon"
+                                Classes="PhosphorIcon"
+                                Text="&#xE1AA;"
+                                FontSize="19"
+                                Foreground="#C4C4CC" />
+                            <TextBlock
+                                x:Name="ClockWeatherTempText"
+                                Text="?"
+                                FontWeight="SemiBold"
+                                FontSize="15.5"
+                                Foreground="#F4F4F5"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 2. MEDIA PLAYER VIEW -->
+                    <Grid
+                        x:Name="MediaView"
+                        IsVisible="False">
+
+                        <!-- 2a. Compact initial state -->
+                        <Grid
+                            x:Name="CompactMediaPanel"
+                            Margin="11,0,12,0"
+                            Background="Transparent"
+                            ColumnDefinitions="Auto,*,Auto"
+                            ColumnSpacing="10"
+                            ToolTip.Tip="Clique para expandir o player">
+
+                            <Border
+                                x:Name="CompactAlbumArtBox"
+                                Grid.Column="0"
+                                Width="34"
+                                Height="34"
+                                CornerRadius="17"
+                                BorderBrush="#24FFFFFF"
+                                BorderThickness="1"
+                                ClipToBounds="True"
+                                ToolTip.Tip="Abrir aplicativo"
+                                VerticalAlignment="Center">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                        <GradientStop Color="#1E293B" Offset="0" />
+                                        <GradientStop Color="#0F172A" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Grid>
+                                    <TextBlock
+                                        x:Name="CompactMediaFallbackIcon"
+                                        Classes="PhosphorIcon"
+                                        Text="&#xE340;"
+                                        FontSize="16"
+                                        Foreground="#94A3B8" />
+                                    <Image
+                                        x:Name="CompactAlbumArtImage"
+                                        Stretch="UniformToFill"
+                                        IsVisible="False" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Scrolling song title -->
+                            <Grid
+                                x:Name="CompactMediaTitleViewport"
+                                Grid.Column="1"
+                                Height="28"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center"
+                                ClipToBounds="True"
+                                SizeChanged="OnCompactMediaTitleViewportSizeChanged">
+                                <Canvas Height="28" ClipToBounds="True">
+                                    <StackPanel
+                                        x:Name="CompactMediaTitleTrack"
+                                        Canvas.Left="0"
+                                        Canvas.Top="0"
+                                        Height="28"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            x:Name="CompactMediaTitleText"
+                                            Text="Sem mídia"
+                                            FontWeight="Medium"
+                                            FontSize="13"
+                                            Foreground="#FFFFFF"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="NoWrap" />
+                                        <Border
+                                            x:Name="CompactMediaTitleSpacer"
+                                            Width="36"
+                                            IsVisible="False" />
+                                        <TextBlock
+                                            x:Name="CompactMediaTitleCloneText"
+                                            Text=""
+                                            FontWeight="Medium"
+                                            FontSize="13"
+                                            Foreground="#FFFFFF"
+                                            VerticalAlignment="Center"
+                                            TextWrapping="NoWrap"
+                                            IsVisible="False" />
+                                    </StackPanel>
+                                </Canvas>
+                            </Grid>
+
+                            <StackPanel
+                                Grid.Column="2"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Spacing="4">
+                                <Button
+                                    x:Name="CompactPrevButton"
+                                    Classes="IslandIconButton"
+                                    Width="30"
+                                    Height="30"
+                                    CornerRadius="15"
+                                    Click="OnPreviousClick"
+                                    ToolTip.Tip="Anterior">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE892;" FontSize="13" />
+                                </Button>
+
+                                <Button
+                                    x:Name="CompactPlayPauseButton"
+                                    Classes="IslandPrimaryButton"
+                                    Width="34"
+                                    Height="34"
+                                    CornerRadius="17"
+                                    Click="OnPlayPauseClick"
+                                    ToolTip.Tip="Reproduzir / Pausar">
+                                    <TextBlock x:Name="CompactPlayPauseGlyph" Classes="FluentIcon" Text="&#xE769;" FontSize="13" />
+                                </Button>
+
+                                <Button
+                                    x:Name="CompactNextButton"
+                                    Classes="IslandIconButton"
+                                    Width="30"
+                                    Height="30"
+                                    CornerRadius="15"
+                                    Click="OnNextClick"
+                                    ToolTip.Tip="Próxima">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE893;" FontSize="13" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- 2b. Expanded state -->
+                        <Grid
+                            x:Name="ExpandedMediaPanel"
+                            Margin="16,12"
+                            RowDefinitions="*,Auto,Auto"
+                            IsVisible="False">
+
+                            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <Border
+                                    x:Name="ExpandedAlbumArtBox"
+                                    Grid.Column="0"
+                                    Width="50"
+                                    Height="50"
+                                    CornerRadius="12"
+                                    BorderBrush="#24FFFFFF"
+                                    BorderThickness="1"
+                                    ClipToBounds="True"
+                                    ToolTip.Tip="Abrir aplicativo"
+                                    VerticalAlignment="Center">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                            <GradientStop Color="#1E293B" Offset="0" />
+                                            <GradientStop Color="#0F172A" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Grid>
+                                        <TextBlock
+                                            x:Name="MediaFallbackIcon"
+                                            Classes="PhosphorIcon"
+                                            Text="&#xE340;"
+                                            FontSize="22"
+                                            Foreground="#94A3B8" />
+                                        <Image
+                                            x:Name="AlbumArtImage"
+                                            Stretch="UniformToFill"
+                                            IsVisible="False" />
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+                                    <Grid
+                                        x:Name="MediaTitleViewport"
+                                        Height="26"
+                                        HorizontalAlignment="Stretch"
+                                        ClipToBounds="True"
+                                        SizeChanged="OnMediaTitleViewportSizeChanged">
+                                        <Canvas Height="26" ClipToBounds="True">
+                                            <StackPanel
+                                                x:Name="MediaTitleTrack"
+                                                Canvas.Left="0"
+                                                Canvas.Top="0"
+                                                Height="26"
+                                                Orientation="Horizontal"
+                                                VerticalAlignment="Center">
+                                                <TextBlock
+                                                    x:Name="MediaTitleText"
+                                                    Text="Sem mídia"
+                                                    FontWeight="SemiBold"
+                                                    FontSize="14"
+                                                    Foreground="#FFFFFF"
+                                                    VerticalAlignment="Center"
+                                                    TextWrapping="NoWrap" />
+                                                <Border
+                                                    x:Name="MediaTitleSpacer"
+                                                    Width="44"
+                                                    IsVisible="False" />
+                                                <TextBlock
+                                                    x:Name="MediaTitleCloneText"
+                                                    Text=""
+                                                    FontWeight="SemiBold"
+                                                    FontSize="14"
+                                                    Foreground="#FFFFFF"
+                                                    VerticalAlignment="Center"
+                                                    TextWrapping="NoWrap"
+                                                    IsVisible="False" />
+                                            </StackPanel>
+                                        </Canvas>
+                                    </Grid>
+                                    <TextBlock
+                                        x:Name="MediaArtistText"
+                                        Text=""
+                                        FontSize="12"
+                                        Foreground="#D4D4D8"
+                                        TextWrapping="NoWrap"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        x:Name="MediaSourceText"
+                                        Text="Windows"
+                                        FontWeight="Medium"
+                                        FontSize="12"
+                                        Foreground="#60A5FA"
+                                        TextWrapping="NoWrap"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+
+                                <Grid Grid.Column="2" VerticalAlignment="Top" Margin="0,3,2,0" Width="28" Height="24">
+                                    <StackPanel
+                                        x:Name="EqualizerBars"
+                                        Orientation="Horizontal"
+                                        Spacing="3"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                        <Border x:Name="EqBar1" Width="2.8" Height="20" CornerRadius="1.4" Background="#34D399" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+                                        <Border x:Name="EqBar2" Width="2.8" Height="20" CornerRadius="1.4" Background="#2DD4BF" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+                                        <Border x:Name="EqBar3" Width="2.8" Height="20" CornerRadius="1.4" Background="#34D399" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+                                        <Border x:Name="EqBar4" Width="2.8" Height="20" CornerRadius="1.4" Background="#10B981" VerticalAlignment="Center" RenderTransformOrigin="50%,50%" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        x:Name="PausedIndicatorIcon"
+                                        Classes="FluentIcon"
+                                        Text="&#xE769;"
+                                        FontSize="13"
+                                        Foreground="#D4D4D8"
+                                        IsVisible="False" />
+                                </Grid>
+                            </Grid>
+
+                            <Grid Grid.Row="1" Margin="0,6,0,2" RowDefinitions="14,Auto" RowSpacing="2">
+                                <Grid
+                                    x:Name="MediaProgressTrack"
+                                    Grid.Row="0"
+                                    Background="Transparent"
+                                    PointerEntered="OnMediaProgressPointerEntered"
+                                    PointerExited="OnMediaProgressPointerExited"
+                                    PointerPressed="OnMediaProgressPointerPressed"
+                                    SizeChanged="OnMediaProgressTrackSizeChanged">
+                                    <Border
+                                        Height="5"
+                                        CornerRadius="2.5"
+                                        Background="#24FFFFFF"
+                                        VerticalAlignment="Center"
+                                        ClipToBounds="True">
+                                        <Border
+                                            x:Name="MediaProgressFill"
+                                            Height="5"
+                                            CornerRadius="2.5"
+                                            Background="#38BDF8"
+                                            HorizontalAlignment="Stretch"
+                                            RenderTransformOrigin="0%,50%" />
+                                    </Border>
+                                    <Border
+                                        x:Name="MediaProgressThumb"
+                                        Width="10"
+                                        Height="10"
+                                        CornerRadius="5"
+                                        Background="#38BDF8"
+                                        BorderBrush="#66000000"
+                                        BorderThickness="0.8"
+                                        Margin="-5,0,0,0"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center"
+                                        IsHitTestVisible="False" />
+                                </Grid>
+
+                                <Grid Grid.Row="1" MinHeight="20">
+                                    <TextBlock
+                                        x:Name="MediaElapsedText"
+                                        Text="0:00"
+                                        FontSize="12"
+                                        Foreground="#D4D4D8"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Left" />
+                                    <TextBlock
+                                        x:Name="MediaDurationText"
+                                        Text="0:00"
+                                        FontSize="12"
+                                        Foreground="#D4D4D8"
+                                        VerticalAlignment="Center"
+                                        HorizontalAlignment="Right" />
+                                </Grid>
+                            </Grid>
+
+                            <StackPanel
+                                Grid.Row="2"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Center"
+                                Spacing="18"
+                                Margin="0,2,0,0">
+                                <Button
+                                    x:Name="PrevButton"
+                                    Classes="IslandIconButton"
+                                    Click="OnPreviousClick"
+                                    ToolTip.Tip="Anterior">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE892;" FontSize="14" />
+                                </Button>
+
+                                <Button
+                                    x:Name="PlayPauseButton"
+                                    Classes="IslandPrimaryButton"
+                                    Click="OnPlayPauseClick"
+                                    ToolTip.Tip="Reproduzir / Pausar">
+                                    <TextBlock x:Name="PlayPauseGlyph" Classes="FluentIcon" Text="&#xE769;" FontSize="15" />
+                                </Button>
+
+                                <Button
+                                    x:Name="NextButton"
+                                    Classes="IslandIconButton"
+                                    Click="OnNextClick"
+                                    ToolTip.Tip="Próxima">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE893;" FontSize="14" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+
+                    <!-- 3. WEATHER DETAILS & LOCATION PICKER VIEW -->
+                    <Grid
+                        x:Name="WeatherView"
+                        Margin="16,12"
+                        IsVisible="False">
+
+                        <Grid
+                            x:Name="WeatherDetailsPanel"
+                            RowDefinitions="*,Auto"
+                            RowSpacing="10"
+                            IsVisible="False">
+
+                            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                <StackPanel
+                                    Grid.Column="0"
+                                    Orientation="Horizontal"
+                                    Spacing="10"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        x:Name="WeatherDetailIcon"
+                                        Classes="PhosphorIcon"
+                                        Text="&#xE1AA;"
+                                        FontSize="28"
+                                        Foreground="#FBBF24" />
+                                    <TextBlock
+                                        x:Name="WeatherDetailTempText"
+                                        Text="26°"
+                                        FontWeight="SemiBold"
+                                        FontSize="30"
+                                        Foreground="#FFFFFF"
+                                        VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                    <TextBlock
+                                        x:Name="WeatherDetailLocationText"
+                                        Text="Cidade"
+                                        FontWeight="Medium"
+                                        FontSize="13"
+                                        Foreground="#FFFFFF"
+                                        TextWrapping="NoWrap"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        x:Name="WeatherDetailConditionText"
+                                        Text="Céu limpo"
+                                        FontSize="12"
+                                        Foreground="#D4D4D8"
+                                        TextWrapping="NoWrap"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Top">
+                                    <Button
+                                        x:Name="WeatherEditLocationButton"
+                                        Classes="IslandIconButton"
+                                        Width="28"
+                                        Height="28"
+                                        Click="OnWeatherEditLocationClick"
+                                        ToolTip.Tip="Alterar localização">
+                                        <TextBlock Classes="FluentIcon" Text="&#xE70F;" FontSize="12.5" Foreground="#D4D4D8" />
+                                    </Button>
+                                    <Button
+                                        x:Name="WeatherCloseButton"
+                                        Classes="IslandIconButton"
+                                        Width="28"
+                                        Height="28"
+                                        Click="OnWeatherCloseClick"
+                                        ToolTip.Tip="Fechar e voltar ao relógio">
+                                        <TextBlock Classes="FluentIcon" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <Border
+                                Grid.Row="1"
+                                Background="#0FFFFFFF"
+                                BorderBrush="#1AFFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="13"
+                                Padding="10,7">
+                                <Grid ColumnDefinitions="*,*,*,*">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="3" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Possibilidade de chuva">
+                                        <TextBlock Classes="PhosphorIcon" Text="&#xE1B4;" FontSize="15" Foreground="#38BDF8" />
+                                        <TextBlock x:Name="WeatherDetailRainText" Text="0%" FontWeight="Medium" FontSize="12" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Mínima / Máxima">
+                                        <TextBlock Classes="PhosphorIcon" Text="&#xE5CC;" FontSize="14" Foreground="#FBBF24" />
+                                        <TextBlock x:Name="WeatherDetailMinMaxText" Text="22° / 31°" FontWeight="Medium" FontSize="12" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Umidade">
+                                        <TextBlock Classes="PhosphorIcon" Text="&#xE210;" FontSize="14" Foreground="#60A5FA" />
+                                        <TextBlock x:Name="WeatherDetailHumidityText" Text="55%" FontWeight="Medium" FontSize="12" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Vento">
+                                        <TextBlock Classes="PhosphorIcon" Text="&#xE5D2;" FontSize="14" Foreground="#CBD5E1" />
+                                        <TextBlock x:Name="WeatherDetailWindText" Text="10 km/h" FontWeight="Medium" FontSize="12" Foreground="#E4E4E7" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- 3b. Inline Weather Location Picker -->
+                        <StackPanel
+                            x:Name="WeatherSearchPanel"
+                            Spacing="8"
+                            IsVisible="False">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                    <TextBlock Classes="PhosphorIcon" Text="&#xE316;" FontSize="14" Foreground="#38BDF8" />
+                                    <TextBlock
+                                        x:Name="WeatherSearchTitleText"
+                                        Text="Adicionar localização"
+                                        FontWeight="SemiBold"
+                                        FontSize="13"
+                                        Foreground="#FFFFFF"
+                                        VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button
+                                    Classes="IslandIconButton"
+                                    Width="28"
+                                    Height="28"
+                                    HorizontalAlignment="Right"
+                                    Click="OnWeatherCloseClick"
+                                    ToolTip.Tip="Fechar">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" />
+                                </Button>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox
+                                    x:Name="PillWeatherLocationBox"
+                                    Grid.Column="0"
+                                    Classes="IslandTextBox"
+                                    Watermark="Digite sua cidade..."
+                                    PointerEntered="OnPillWeatherBoxPointerEntered"
+                                    PointerExited="OnPillWeatherBoxPointerExited"
+                                    GotFocus="OnPillWeatherBoxGotFocus"
+                                    LostFocus="OnPillWeatherBoxLostFocus"
+                                    TextChanged="OnPillWeatherBoxTextChanged"
+                                    KeyDown="OnPillWeatherBoxKeyDown" />
+
+                                <Button
+                                    x:Name="PillWeatherSearchButton"
+                                    Grid.Column="1"
+                                    Classes="IslandChipButton"
+                                    MinHeight="36"
+                                    Padding="11,6"
+                                    Click="OnPillWeatherSaveClick"
+                                    ToolTip.Tip="Salvar cidade">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE721;" FontSize="13" Foreground="#E4E4E7" />
+                                </Button>
+                            </Grid>
+
+                            <Border
+                                x:Name="PillWeatherSuggestionsCard"
+                                Background="#15171F"
+                                BorderBrush="#26FFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="4"
+                                IsVisible="False">
+                                <StackPanel x:Name="PillWeatherSuggestionsList" Spacing="2" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 4. MINI CALENDAR VIEW -->
+                    <Grid
+                        x:Name="CalendarView"
+                        Margin="18,13,16,14"
+                        RowDefinitions="Auto,Auto,*"
+                        RowSpacing="8"
+                        IsVisible="False">
+
+                        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock
+                                    x:Name="CalendarLiveTimeText"
+                                    Text="18:45"
+                                    FontWeight="SemiBold"
+                                    FontSize="14"
+                                    Foreground="#38BDF8"
+                                    VerticalAlignment="Center" />
+                                <TextBlock
+                                    x:Name="CalendarTodayLabelText"
+                                    Text="hoje, 18 dez"
+                                    FontWeight="Medium"
+                                    FontSize="12"
+                                    Foreground="#A1A1AA"
+                                    VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Button
+                                    x:Name="CalendarPrevMonthButton"
+                                    Width="26"
+                                    Height="26"
+                                    CornerRadius="13"
+                                    Classes="IslandIconButton"
+                                    Click="OnCalendarPrevMonthClick"
+                                    ToolTip.Tip="Mês anterior">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE76B;" FontSize="11" Foreground="#E4E4E7" />
+                                </Button>
+                                <Button
+                                    x:Name="CalendarMonthResetButton"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="6,3"
+                                    CornerRadius="8"
+                                    Click="OnCalendarResetMonthClick"
+                                    ToolTip.Tip="Voltar para o mês atual">
+                                    <TextBlock
+                                        x:Name="CalendarMonthTitleText"
+                                        Text="Dezembro 2026"
+                                        FontWeight="SemiBold"
+                                        FontSize="13"
+                                        Foreground="#FFFFFF"
+                                        VerticalAlignment="Center" />
+                                </Button>
+                                <Button
+                                    x:Name="CalendarNextMonthButton"
+                                    Width="26"
+                                    Height="26"
+                                    CornerRadius="13"
+                                    Classes="IslandIconButton"
+                                    Click="OnCalendarNextMonthClick"
+                                    ToolTip.Tip="Próximo mês">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE76C;" FontSize="11" Foreground="#E4E4E7" />
+                                </Button>
+                            </StackPanel>
+
+                            <Button
+                                x:Name="CalendarCloseButton"
+                                Grid.Column="2"
+                                Width="28"
+                                Height="28"
+                                CornerRadius="14"
+                                Classes="IslandIconButton"
+                                Click="OnCalendarCloseClick"
+                                ToolTip.Tip="Fechar calendário">
+                                <TextBlock Classes="FluentIcon" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" />
+                            </Button>
+                        </Grid>
+
+                        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*,*,*,*" ColumnSpacing="4">
+                            <TextBlock Grid.Column="0" Text="D" FontSize="12" FontWeight="SemiBold" Foreground="#71717A" HorizontalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="S" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="T" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="Q" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="Q" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                            <TextBlock Grid.Column="5" Text="S" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" HorizontalAlignment="Center" />
+                            <TextBlock Grid.Column="6" Text="S" FontSize="12" FontWeight="SemiBold" Foreground="#71717A" HorizontalAlignment="Center" />
+                        </Grid>
+
+                        <Grid
+                            x:Name="CalendarDaysGrid"
+                            Grid.Row="2"
+                            ColumnDefinitions="*,*,*,*,*,*,*"
+                            RowDefinitions="*,*,*,*,*,*"
+                            RowSpacing="3"
+                            ColumnSpacing="4" />
+                    </Grid>
+
+                    <!-- 5. MINI CONTROL CENTER VIEW -->
+                    <Grid
+                        x:Name="ControlCenterView"
+                        Margin="16,12,16,13"
+                        RowDefinitions="Auto,Auto,*"
+                        RowSpacing="9"
+                        IsVisible="False">
+                        <Grid.Resources>
+                            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#38BDF8" />
+                            <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#38BDF8" />
+                            <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#38BDF8" />
+                            <SolidColorBrush x:Key="SliderThumbBackground" Color="#38BDF8" />
+                            <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#38BDF8" />
+                            <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#38BDF8" />
+                        </Grid.Resources>
+
+                        <!-- Header -->
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button
+                                    x:Name="ControlHeaderClockButton"
+                                    Classes="IslandChipButton"
+                                    Background="#14FFFFFF"
+                                    BorderBrush="#1EFFFFFF"
+                                    BorderThickness="1"
+                                    CornerRadius="11"
+                                    MinHeight="28"
+                                    Padding="10,5"
+                                    Click="OnControlHeaderClockClick"
+                                    ToolTip.Tip="Mini calendário">
+                                    <TextBlock
+                                        x:Name="ControlHeaderClockText"
+                                        Text="14:04"
+                                        FontWeight="SemiBold"
+                                        FontSize="12.5"
+                                        Foreground="#FFFFFF"
+                                        VerticalAlignment="Center" />
+                                </Button>
+
+                                <Button
+                                    x:Name="ControlHeaderWeatherButton"
+                                    Classes="IslandChipButton"
+                                    Background="#14FFFFFF"
+                                    BorderBrush="#1EFFFFFF"
+                                    BorderThickness="1"
+                                    CornerRadius="11"
+                                    MinHeight="28"
+                                    Padding="10,5"
+                                    Click="OnControlHeaderWeatherClick"
+                                    ToolTip.Tip="Detalhes do clima">
+                                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock
+                                            x:Name="ControlHeaderWeatherGlyph"
+                                            Classes="PhosphorIcon"
+                                            Text="&#xE1AA;"
+                                            FontSize="14"
+                                            Foreground="#A1A1AA" />
+                                        <TextBlock
+                                            x:Name="ControlHeaderWeatherTempText"
+                                            Text="?"
+                                            FontWeight="SemiBold"
+                                            FontSize="12.5"
+                                            Foreground="#E4E4E7"
+                                            VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Border
+                                    x:Name="ControlRecorderStatusBadge"
+                                    Background="#33EF4444"
+                                    BorderBrush="#66EF4444"
+                                    BorderThickness="1"
+                                    CornerRadius="9"
+                                    Padding="7,3"
+                                    IsVisible="False">
+                                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                        <Ellipse Width="6" Height="6" Fill="#EF4444" VerticalAlignment="Center" />
+                                        <TextBlock
+                                            x:Name="ControlRecorderBadgeText"
+                                            Text="0:00"
+                                            FontWeight="SemiBold"
+                                            FontSize="12"
+                                            Foreground="#FCA5A5" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <Button
+                                    x:Name="ControlPagePrevButton"
+                                    Width="26"
+                                    Height="26"
+                                    CornerRadius="13"
+                                    Classes="IslandIconButton"
+                                    Click="OnControlPagePrevClick"
+                                    ToolTip.Tip="Página anterior">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE76B;" FontSize="11" Foreground="#D4D4D8" />
+                                </Button>
+                                <Ellipse x:Name="ControlPageDot1" Width="6" Height="6" Fill="#FFFFFF" VerticalAlignment="Center" />
+                                <Ellipse x:Name="ControlPageDot2" Width="6" Height="6" Fill="#45FFFFFF" VerticalAlignment="Center" />
+                                <Button
+                                    x:Name="ControlPageNextButton"
+                                    Width="26"
+                                    Height="26"
+                                    CornerRadius="13"
+                                    Classes="IslandIconButton"
+                                    Click="OnControlPageNextClick"
+                                    ToolTip.Tip="Próxima página">
+                                    <TextBlock Classes="FluentIcon" Text="&#xE76C;" FontSize="11" Foreground="#D4D4D8" />
+                                </Button>
+                            </StackPanel>
+
+                            <Button
+                                x:Name="ControlCenterCloseButton"
+                                Grid.Column="2"
+                                Width="28"
+                                Height="28"
+                                CornerRadius="14"
+                                Classes="IslandIconButton"
+                                Click="OnControlCenterCloseClick"
+                                ToolTip.Tip="Fechar central">
+                                <TextBlock Classes="FluentIcon" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" />
+                            </Button>
+                        </Grid>
+
+                        <!-- Volume & Brightness sliders -->
+                        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Border
+                                Grid.Column="0"
+                                Background="#14FFFFFF"
+                                BorderBrush="#1EFFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="13"
+                                Padding="8,4">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                    <Button
+                                        x:Name="ControlMuteButton"
+                                        Grid.Column="0"
+                                        Width="26"
+                                        Height="26"
+                                        CornerRadius="13"
+                                        Classes="IslandIconButton"
+                                        Click="OnControlMuteClick"
+                                        ToolTip.Tip="Silenciar / Ativar som">
+                                        <TextBlock
+                                            x:Name="ControlVolumeGlyph"
+                                            Classes="FluentIcon"
+                                            Text="&#xE767;"
+                                            FontSize="14"
+                                            Foreground="#E4E4E7" />
+                                    </Button>
+                                    <Slider
+                                        x:Name="ControlVolumeSlider"
+                                        Grid.Column="1"
+                                        Minimum="0"
+                                        Maximum="100"
+                                        TickFrequency="1"
+                                        IsSnapToTickEnabled="True"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnControlVolumeSliderChanged" />
+                                    <TextBlock
+                                        x:Name="ControlVolumePctText"
+                                        Grid.Column="2"
+                                        Text="50%"
+                                        FontSize="12.5"
+                                        FontWeight="Medium"
+                                        Foreground="#D4D4D8"
+                                        VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+
+                            <Border
+                                x:Name="ControlBrightnessCard"
+                                Grid.Column="1"
+                                Background="#14FFFFFF"
+                                BorderBrush="#1EFFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="13"
+                                Padding="8,4">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                    <TextBlock
+                                        Grid.Column="0"
+                                        Classes="FluentIcon"
+                                        Text="&#xE706;"
+                                        FontSize="14"
+                                        Foreground="#FBBF24"
+                                        Margin="3,0,2,0" />
+                                    <Slider
+                                        x:Name="ControlBrightnessSlider"
+                                        Grid.Column="1"
+                                        Minimum="0"
+                                        Maximum="100"
+                                        TickFrequency="1"
+                                        IsSnapToTickEnabled="True"
+                                        VerticalAlignment="Center"
+                                        ValueChanged="OnControlBrightnessSliderChanged" />
+                                    <TextBlock
+                                        x:Name="ControlBrightnessPctText"
+                                        Grid.Column="2"
+                                        Text="75%"
+                                        FontSize="12.5"
+                                        FontWeight="Medium"
+                                        Foreground="#D4D4D8"
+                                        VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <!-- Shortcuts Page 1 -->
+                        <Grid
+                            x:Name="ControlShortcutsPage1"
+                            Grid.Row="2"
+                            ColumnDefinitions="*,*,*"
+                            RowDefinitions="*,*"
+                            RowSpacing="7"
+                            ColumnSpacing="7">
+                            <Button Grid.Row="0" Grid.Column="0" Classes="IslandTileButton" Click="OnCtrlClipboardClick" ToolTip.Tip="Área de transferência (Win+V)">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon1" Classes="FluentIcon" Text="&#xE77F;" FontSize="16" Foreground="#38BDF8" />
+                                    <TextBlock x:Name="CtrlLabel1" Text="Área transf." FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Row="0" Grid.Column="1" Classes="IslandTileButton" Click="OnCtrlClockAppClick" ToolTip.Tip="Abrir Relógio do Windows (Cronômetro/Timer)">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon2" Classes="FluentIcon" Text="&#xE916;" FontSize="16" Foreground="#34D399" />
+                                    <TextBlock x:Name="CtrlLabel2" Text="Relógio" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Row="0" Grid.Column="2" Classes="IslandTileButton" Click="OnCtrlCalculatorClick" ToolTip.Tip="Abrir Calculadora">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon3" Classes="FluentIcon" Text="&#xE8EF;" FontSize="16" Foreground="#A78BFA" />
+                                    <TextBlock x:Name="CtrlLabel3" Text="Calculadora" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Row="1" Grid.Column="0" Classes="IslandTileButton" Click="OnCtrlPrintClick" ToolTip.Tip="Capturar tela">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon4" Classes="FluentIcon" Text="&#xE722;" FontSize="16" Foreground="#F472B6" />
+                                    <TextBlock x:Name="CtrlLabel4" Text="Print" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="CtrlVoiceButton" Grid.Row="1" Grid.Column="1" Classes="IslandTileButton" Click="OnCtrlVoiceClick" ToolTip.Tip="Gravar áudio do microfone">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlVoiceGlyph" Classes="FluentIcon" Text="&#xE720;" FontSize="16" Foreground="#F87171" />
+                                    <TextBlock x:Name="CtrlLabel5" Text="Gravar voz" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Row="1" Grid.Column="2" Classes="IslandTileButton" Click="OnCtrlLockClick" ToolTip.Tip="Bloquear computador">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon6" Classes="FluentIcon" Text="&#xE72E;" FontSize="16" Foreground="#FBBF24" />
+                                    <TextBlock x:Name="CtrlLabel6" Text="Bloquear" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <!-- Shortcuts Page 2 -->
+                        <Grid
+                            x:Name="ControlShortcutsPage2"
+                            Grid.Row="2"
+                            ColumnDefinitions="*,*,*"
+                            RowDefinitions="*,*"
+                            RowSpacing="7"
+                            ColumnSpacing="7"
+                            IsVisible="False">
+                            <Button x:Name="CtrlDndButton" Grid.Row="0" Grid.Column="0" Classes="IslandTileButton" Click="OnCtrlDndClick" ToolTip.Tip="Silenciar notificações na ilha">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlDndGlyph" Classes="FluentIcon" Text="&#xE7ED;" FontSize="16" Foreground="#A78BFA" />
+                                    <TextBlock x:Name="CtrlLabel7" Text="Não perturbe" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Row="0" Grid.Column="1" Classes="IslandTileButton" Click="OnCtrlWifiClick" ToolTip.Tip="Configurações de Wi-Fi">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon8" Classes="FluentIcon" Text="&#xE701;" FontSize="16" Foreground="#38BDF8" />
+                                    <TextBlock x:Name="CtrlLabel8" Text="Wi-Fi" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Row="0" Grid.Column="2" Classes="IslandTileButton" Click="OnCtrlBluetoothClick" ToolTip.Tip="Dispositivos Bluetooth">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon9" Classes="FluentIcon" Text="&#xE702;" FontSize="16" Foreground="#60A5FA" />
+                                    <TextBlock x:Name="CtrlLabel9" Text="Bluetooth" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Row="1" Grid.Column="0" Classes="IslandTileButton" Click="OnCtrlAudioOutputClick" ToolTip.Tip="Saída de áudio do Windows">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon10" Classes="FluentIcon" Text="&#xE7F5;" FontSize="16" Foreground="#34D399" />
+                                    <TextBlock x:Name="CtrlLabel10" Text="Saída áudio" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Row="1" Grid.Column="1" Classes="IslandTileButton" Click="OnCtrlRecordingsFolderClick" ToolTip.Tip="Abrir pasta de gravações">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon11" Classes="FluentIcon" Text="&#xE8B7;" FontSize="16" Foreground="#FBBF24" />
+                                    <TextBlock x:Name="CtrlLabel11" Text="Gravações" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Row="1" Grid.Column="2" Classes="IslandTileButton" Click="OnCtrlSettingsClick" ToolTip.Tip="Abrir configurações do WinIsland">
+                                <StackPanel Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock x:Name="CtrlIcon12" Classes="FluentIcon" Text="&#xE713;" FontSize="16" Foreground="#CBD5E1" />
+                                    <TextBlock x:Name="CtrlLabel12" Text="Ajustes" FontSize="12.5" FontWeight="Medium" Foreground="#E4E4E7" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </Grid>
+
+                    <!-- 6. NOTIFICATION VIEW -->
+                    <Grid
+                        x:Name="NotificationView"
+                        Margin="15,12,12,12"
+                        ColumnDefinitions="Auto,*,Auto"
+                        ColumnSpacing="12"
+                        IsVisible="False">
+
+                        <Border
+                            x:Name="NotificationLogoBorder"
+                            Grid.Column="0"
+                            Width="40"
+                            Height="40"
+                            CornerRadius="11"
+                            Background="#1E3A5F"
+                            BorderBrush="#2E60A5FA"
+                            BorderThickness="1"
+                            ClipToBounds="True"
+                            VerticalAlignment="Center">
+                            <Grid>
+                                <TextBlock
+                                    x:Name="NotificationFallbackIcon"
+                                    Classes="PhosphorIcon"
+                                    Text="&#xE0CE;"
+                                    FontSize="19"
+                                    Foreground="#60A5FA" />
+                                <Image
+                                    x:Name="NotificationLogoImage"
+                                    Stretch="Uniform"
+                                    IsVisible="False" />
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock
+                                    x:Name="NotificationAppText"
+                                    Text="Windows"
+                                    FontWeight="SemiBold"
+                                    FontSize="12"
+                                    Foreground="#60A5FA"
+                                    TextWrapping="NoWrap"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Text="· agora"
+                                    FontSize="12"
+                                    Foreground="#71717A" />
+                            </StackPanel>
+                            <TextBlock
+                                x:Name="NotificationTitleText"
+                                Text="Nova notificação"
+                                FontWeight="SemiBold"
+                                FontSize="13"
+                                Foreground="#FFFFFF"
+                                TextWrapping="NoWrap"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                x:Name="NotificationBodyText"
+                                Text=""
+                                FontSize="12"
+                                Foreground="#D4D4D8"
+                                MaxLines="2"
+                                TextWrapping="Wrap"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+
+                        <Button
+                            Grid.Column="2"
+                            Classes="IslandIconButton"
+                            Width="28"
+                            Height="28"
+                            VerticalAlignment="Top"
+                            Click="OnDismissNotificationClick"
+                            ToolTip.Tip="Fechar">
+                            <TextBlock Classes="FluentIcon" Text="&#xE711;" FontSize="11.5" Foreground="#D4D4D8" />
+                        </Button>
+                    </Grid>
+
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Standalone Top Round Pill for System Events -->
+        <Grid
+            x:Name="TopEventContainer"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            IsVisible="False">
+            <Border
+                x:Name="TopEventPill"
+                Width="326"
+                Height="58"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Top"
+                CornerRadius="29"
+                Background="#F509090C"
+                BorderThickness="0"
+                BoxShadow="0 2 16 0 #94000000"
+                SizeChanged="OnTopEventPillSizeChanged"
+                IsHitTestVisible="False"
+                PointerPressed="OnTopEventPillPointerPressed">
+                <Grid
+                    x:Name="SystemEventView"
+                    Margin="10,2,14,2"
+                    ColumnDefinitions="Auto,*,Auto"
+                    ColumnSpacing="10">
+
+                    <Border
+                        x:Name="SystemEventIconBadge"
+                        Grid.Column="0"
+                        Width="36"
+                        Height="36"
+                        CornerRadius="18"
+                        Background="#2434D399"
+                        BorderBrush="#6634D399"
+                        BorderThickness="1.5"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            x:Name="SystemEventIconGlyph"
+                            Classes="PhosphorIcon"
+                            Text="&#xE2DE;"
+                            FontSize="17"
+                            Foreground="#34D399" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="0">
+                        <TextBlock
+                            x:Name="SystemEventTitleText"
+                            Text="Carregador conectado"
+                            FontWeight="SemiBold"
+                            FontSize="13"
+                            Foreground="#FFFFFF"
+                            TextWrapping="NoWrap"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            x:Name="SystemEventSubtitleText"
+                            Text="85% · Carregando"
+                            FontSize="12"
+                            Foreground="#D4D4D8"
+                            TextWrapping="NoWrap"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <StackPanel x:Name="SystemEventBatteryBox" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center" IsVisible="False">
+                            <Grid Width="28" Height="13" VerticalAlignment="Center">
+                                <Border
+                                    CornerRadius="3.5"
+                                    BorderBrush="#55FFFFFF"
+                                    BorderThickness="1.2"
+                                    Background="#18FFFFFF"
+                                    Padding="1.8">
+                                    <Border
+                                        x:Name="SystemEventBatteryFill"
+                                        CornerRadius="1.5"
+                                        Background="#34D399"
+                                        HorizontalAlignment="Left"
+                                        Width="22"
+                                        RenderTransformOrigin="0%,50%" />
+                                </Border>
+                            </Grid>
+                            <TextBlock
+                                x:Name="SystemEventBatteryPctText"
+                                Text="85%"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="#34D399"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <Border
+                            x:Name="SystemEventBadgePill"
+                            CornerRadius="9"
+                            Padding="8,4"
+                            Background="#2438BDF8"
+                            BorderBrush="#4A38BDF8"
+                            BorderThickness="1"
+                            IsVisible="False">
+                            <TextBlock
+                                x:Name="SystemEventBadgeText"
+                                Text="Online"
+                                FontSize="12"
+                                FontWeight="SemiBold"
+                                Foreground="#38BDF8" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,8 +1,7 @@
-using Microsoft.UI;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
-using Windows.UI;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
 using WinIsland.Models;
 
 namespace WinIsland.Helpers;
@@ -12,8 +11,8 @@ namespace WinIsland.Helpers;
 /// </summary>
 internal static class WeatherLocationUiHelper
 {
-    internal static readonly FontFamily UiFontFamily = new("Segoe UI");
-    private static readonly FontFamily PhosphorFontFamily = new("ms-appx:///Assets/Fonts/Phosphor.ttf#Phosphor");
+    internal static readonly FontFamily UiFontFamily = new("Segoe UI Variable, Segoe UI");
+    private static readonly FontFamily PhosphorFontFamily = new("avares://WinIsland/Assets/Fonts/Phosphor.ttf#Phosphor");
     private static readonly SolidColorBrush AccentPinBrush = new(Color.FromArgb(0xFF, 0x38, 0xBD, 0xF8));
     private static readonly SolidColorBrush PrimaryTextBrush = new(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
     private static readonly SolidColorBrush SecondaryTextBrush = new(Color.FromArgb(0xFF, 0xA1, 0xA1, 0xAA));
@@ -24,10 +23,11 @@ internal static class WeatherLocationUiHelper
         FontFamily? primaryFont,
         Action<LocationSuggestion> onClick)
     {
-        var rowGrid = new Grid { ColumnSpacing = 8 };
-        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var rowGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+            ColumnSpacing = 8
+        };
 
         var pin = new TextBlock
         {
@@ -38,7 +38,6 @@ internal static class WeatherLocationUiHelper
             Foreground = AccentPinBrush,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            UseLayoutRounding = true,
             IsHitTestVisible = false
         };
         Grid.SetColumn(pin, 0);
@@ -46,7 +45,7 @@ internal static class WeatherLocationUiHelper
         var nameText = new TextBlock
         {
             Text = suggestion.Name,
-            FontSize = 12,
+            FontSize = 12.5,
             Foreground = PrimaryTextBrush,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center

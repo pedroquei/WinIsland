@@ -1,9 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Windowing;
-using WinIsland.Interop;
+using Avalonia.Threading;
 using Windows.Graphics;
+using WinIsland.Interop;
 
 namespace WinIsland.Services;
 
@@ -16,9 +15,9 @@ internal sealed unsafe class WebcamTriggerService : IDisposable
 {
     private static WebcamTriggerService? _activeHookTarget;
 
-    private readonly DispatcherQueue _dispatcherQueue;
-    private readonly DispatcherQueueTimer _pollTimer;
+    private readonly DispatcherTimer _pollTimer;
     private readonly Func<IReadOnlyList<RectInt32>> _getVisibleHitBounds;
+    private readonly Func<RectInt32?> _getPrimaryScreenBounds;
     private readonly Func<bool> _isIslandVisible;
     private readonly Func<double> _getDpiScale;
 
@@ -40,19 +39,20 @@ internal sealed unsafe class WebcamTriggerService : IDisposable
     public event Action? EnsureTopMostTick;
 
     public WebcamTriggerService(
-        DispatcherQueue dispatcherQueue,
         Func<IReadOnlyList<RectInt32>> getVisibleHitBounds,
+        Func<RectInt32?> getPrimaryScreenBounds,
         Func<bool> isIslandVisible,
         Func<double> getDpiScale)
     {
-        _dispatcherQueue = dispatcherQueue;
         _getVisibleHitBounds = getVisibleHitBounds;
+        _getPrimaryScreenBounds = getPrimaryScreenBounds;
         _isIslandVisible = isIslandVisible;
         _getDpiScale = getDpiScale;
 
-        _pollTimer = dispatcherQueue.CreateTimer();
-        _pollTimer.Interval = TimeSpan.FromMilliseconds(30);
-        _pollTimer.IsRepeating = true;
+        _pollTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(30)
+        };
         _pollTimer.Tick += OnPollTick;
     }
 
@@ -106,20 +106,18 @@ internal sealed unsafe class WebcamTriggerService : IDisposable
         };
     }
 
-    private void OnPollTick(DispatcherQueueTimer sender, object args)
+    private void OnPollTick(object? sender, EventArgs args)
     {
         if (!NativeMethods.GetCursorPos(out var cursor))
         {
             return;
         }
 
-        var primary = DisplayArea.Primary;
-        if (primary is null)
+        if (_getPrimaryScreenBounds() is not { } bounds || bounds.Width <= 0)
         {
             return;
         }
 
-        var bounds = primary.OuterBounds;
         double scale = Math.Max(1.0, _getDpiScale());
 
         int triggerHalfW = (int)Math.Round((_triggerWidthDip * scale) / 2.0);
@@ -227,7 +225,7 @@ internal sealed unsafe class WebcamTriggerService : IDisposable
                 var info = (NativeMethods.MSLLHOOKSTRUCT*)lParam;
                 int x = info->pt.X;
                 int y = info->pt.Y;
-                target._dispatcherQueue.TryEnqueue(() => target.HandleHookClickAt(x, y));
+                Dispatcher.UIThread.Post(() => target.HandleHookClickAt(x, y));
             }
         }
 

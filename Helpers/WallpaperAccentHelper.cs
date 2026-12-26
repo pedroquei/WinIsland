@@ -1,5 +1,5 @@
+using Avalonia.Media;
 using Microsoft.Win32;
-using Windows.UI;
 
 namespace WinIsland.Helpers;
 

@@ -1,0 +1,325 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="WinIsland.OnboardingWindow"
+    Title="WinIsland — Bem-vindo"
+    Width="640"
+    Height="660"
+    CanResize="False"
+    WindowStartupLocation="CenterScreen"
+    ExtendClientAreaToDecorationsHint="True"
+    ExtendClientAreaChromeHints="PreferSystemChrome"
+    ExtendClientAreaTitleBarHeightHint="40"
+    Background="#EE0B0C10"
+    TransparencyLevelHint="Mica, AcrylicBlur, Transparent">
+
+    <Grid x:Name="OnboardingRootGrid" RowDefinitions="40,Auto,*,Auto" Background="Transparent">
+
+        <!-- Custom Title Bar -->
+        <Grid
+            x:Name="AppTitleBar"
+            Grid.Row="0"
+            Margin="16,0"
+            Background="Transparent"
+            PointerPressed="OnTitleBarPointerPressed">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Image
+                    Source="avares://WinIsland/Assets/WinIslandLogo.png"
+                    Width="18"
+                    Height="18"
+                    Stretch="Uniform" />
+                <TextBlock
+                    Text="WinIsland · Configuração Inicial"
+                    FontWeight="SemiBold"
+                    FontSize="12.5"
+                    Foreground="#E4E4E7"
+                    VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Progress Stepper + Skip All -->
+        <Grid Grid.Row="1" Margin="28,6,28,10" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+            <Grid Grid.Column="0" ColumnDefinitions="*,*,*,*,*" ColumnSpacing="6" VerticalAlignment="Center">
+                <Border x:Name="StepBar0" Grid.Column="0" Height="4" CornerRadius="2" Background="#38BDF8" />
+                <Border x:Name="StepBar1" Grid.Column="1" Height="4" CornerRadius="2" Background="#24FFFFFF" />
+                <Border x:Name="StepBar2" Grid.Column="2" Height="4" CornerRadius="2" Background="#24FFFFFF" />
+                <Border x:Name="StepBar3" Grid.Column="3" Height="4" CornerRadius="2" Background="#24FFFFFF" />
+                <Border x:Name="StepBar4" Grid.Column="4" Height="4" CornerRadius="2" Background="#24FFFFFF" />
+            </Grid>
+
+            <Button
+                Grid.Column="1"
+                Content="Pular tudo"
+                Classes="IslandChipButton"
+                Padding="12,5"
+                FontSize="12"
+                Click="OnSkipAllClick" />
+        </Grid>
+
+        <!-- Step Content Host -->
+        <ScrollViewer
+            Grid.Row="2"
+            VerticalScrollBarVisibility="Auto"
+            HorizontalScrollBarVisibility="Disabled"
+            Padding="28,8,28,12">
+            <Grid>
+
+                <!-- STEP 0: BOAS-VINDAS -->
+                <StackPanel x:Name="Step0Panel" VerticalAlignment="Center" Margin="0,8" Spacing="16">
+                    <Border
+                        x:Name="WelcomeLogoBadge"
+                        Width="92"
+                        Height="92"
+                        CornerRadius="22"
+                        Padding="8"
+                        Margin="0,8,0,2"
+                        Background="#000000"
+                        BorderBrush="#38FFFFFF"
+                        BorderThickness="1"
+                        HorizontalAlignment="Center">
+                        <Image
+                            Source="avares://WinIsland/Assets/WinIslandLogo.png"
+                            Stretch="Uniform"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Spacing="8" HorizontalAlignment="Center">
+                        <TextBlock
+                            Text="Bem-vindo ao WinIsland"
+                            FontWeight="Bold"
+                            FontSize="23"
+                            Foreground="#FFFFFF"
+                            HorizontalAlignment="Center"
+                            TextAlignment="Center" />
+                        <TextBlock
+                            Text="Uma Dynamic Island nativa, leve e elegante para o seu Windows. Vamos ajustar rapidamente algumas preferências iniciais para deixar tudo do seu jeito."
+                            FontSize="13"
+                            Foreground="#A1A1AA"
+                            TextWrapping="Wrap"
+                            TextAlignment="Center"
+                            MaxWidth="470" />
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" Margin="0,6,0,0">
+                        <Border Grid.Column="0" Classes="IslandSettingsCard" Padding="12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="FluentIcon" Text="&#xE8D6;" FontSize="18" Foreground="#38BDF8" HorizontalAlignment="Left" />
+                                <TextBlock Text="Mídia ao vivo" FontWeight="SemiBold" FontSize="13" Foreground="#FFFFFF" />
+                                <TextBlock Text="Controles rápidos e cores adaptadas à capa." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Classes="IslandSettingsCard" Padding="12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="FluentIcon" Text="&#xF0E2;" FontSize="18" Foreground="#34D399" HorizontalAlignment="Left" />
+                                <TextBlock Text="Central rápida" FontWeight="SemiBold" FontSize="13" Foreground="#FFFFFF" />
+                                <TextBlock Text="Volume, brilho, captura, áudio e atalhos." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Classes="IslandSettingsCard" Padding="12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="FluentIcon" Text="&#xEA80;" FontSize="18" Foreground="#FBBF24" HorizontalAlignment="Left" />
+                                <TextBlock Text="Alertas inteligentes" FontWeight="SemiBold" FontSize="13" Foreground="#FFFFFF" />
+                                <TextBlock Text="Notificações, bateria, rede e Bluetooth." FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+
+                <!-- STEP 1: ESTILO E CORES -->
+                <StackPanel x:Name="Step1Panel" VerticalAlignment="Center" Spacing="14" IsVisible="False">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Estilo e Aparência" FontWeight="SemiBold" FontSize="20" Foreground="#FFFFFF" />
+                        <TextBlock Text="Escolha o formato, a animação de entrada e a paleta inicial da ilha." FontSize="12.5" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Border Classes="IslandSettingsCard">
+                        <StackPanel Spacing="12">
+                            <Grid>
+                                <TextBlock Text="Formato da ilha" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                    <Button x:Name="OnbStylePillButton" Content="Pílula" Classes="IslandSegmentOption" Click="OnSelectPillStyleClick" />
+                                    <Button x:Name="OnbStyleNotchButton" Content="Notch" Classes="IslandSegmentOption" Click="OnSelectNotchStyleClick" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid>
+                                <TextBlock Text="Animação de abertura" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                                    <Button x:Name="OnbAnimOrbButton" Content="Gota" Classes="IslandSegmentOption" Click="OnSelectAnimOrbClick" />
+                                    <Button x:Name="OnbAnimSlideButton" Content="Deslize" Classes="IslandSegmentOption" Click="OnSelectAnimSlideClick" />
+                                    <Button x:Name="OnbAnimZoomButton" Content="Zoom" Classes="IslandSegmentOption" Click="OnSelectAnimZoomClick" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid>
+                                <TextBlock Text="Cor de destaque" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <StackPanel x:Name="OnbAccentColorPanel" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button Tag="#38BDF8" Width="24" Height="24" CornerRadius="12" Padding="0" Background="#38BDF8" BorderThickness="2" BorderBrush="#FFFFFF" Click="OnAccentColorClick" />
+                                    <Button Tag="#34D399" Width="24" Height="24" CornerRadius="12" Padding="0" Background="#34D399" BorderThickness="2" BorderBrush="Transparent" Click="OnAccentColorClick" />
+                                    <Button Tag="#A78BFA" Width="24" Height="24" CornerRadius="12" Padding="0" Background="#A78BFA" BorderThickness="2" BorderBrush="Transparent" Click="OnAccentColorClick" />
+                                    <Button Tag="#F59E0B" Width="24" Height="24" CornerRadius="12" Padding="0" Background="#F59E0B" BorderThickness="2" BorderBrush="Transparent" Click="OnAccentColorClick" />
+                                    <Button Tag="#F472B6" Width="24" Height="24" CornerRadius="12" Padding="0" Background="#F472B6" BorderThickness="2" BorderBrush="Transparent" Click="OnAccentColorClick" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid>
+                                <TextBlock Text="Puxar cor do papel de parede do Windows" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <ToggleButton x:Name="OnbWallpaperAccentToggle" Classes="IslandToggle" IsCheckedChanged="OnAppearanceToggleChanged" />
+                            </Grid>
+
+                            <Grid>
+                                <TextBlock Text="Puxar tema geral do reprodutor" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <ToggleButton x:Name="OnbMediaThemeToggle" Classes="IslandToggle" IsCheckedChanged="OnAppearanceToggleChanged" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- STEP 2: CLIMA -->
+                <StackPanel x:Name="Step2Panel" VerticalAlignment="Center" Spacing="14" IsVisible="False">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Clima e Localização" FontWeight="SemiBold" FontSize="20" Foreground="#FFFFFF" />
+                        <TextBlock Text="Informe sua cidade para acompanhar temperatura e previsão diretamente na ilha." FontSize="12.5" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Border Classes="IslandSettingsCard">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox
+                                    x:Name="OnbWeatherLocationBox"
+                                    Grid.Column="0"
+                                    Classes="IslandTextBox"
+                                    Watermark="Digite sua cidade (ex: São Paulo)"
+                                    TextChanged="OnLocationBoxTextChanged"
+                                    KeyDown="OnLocationBoxKeyDown" />
+                                <Button
+                                    Grid.Column="1"
+                                    Classes="IslandChipButton"
+                                    MinHeight="36"
+                                    Padding="14,7"
+                                    Content="Buscar"
+                                    Click="OnSaveLocationClick" />
+                            </Grid>
+
+                            <Border
+                                x:Name="OnbWeatherSuggestionsCard"
+                                Background="#15171F"
+                                BorderBrush="#26FFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="4"
+                                IsVisible="False">
+                                <StackPanel x:Name="OnbWeatherSuggestionsList" Spacing="2" />
+                            </Border>
+
+                            <TextBlock
+                                x:Name="OnbWeatherStatusText"
+                                Text="Você pode definir ou alterar sua cidade a qualquer momento."
+                                FontSize="12"
+                                Foreground="#A1A1AA"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- STEP 3: MÍDIA, NOTIFICAÇÕES E EVENTOS -->
+                <StackPanel x:Name="Step3Panel" VerticalAlignment="Center" Spacing="14" IsVisible="False">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Conteúdo e Alertas" FontWeight="SemiBold" FontSize="20" Foreground="#FFFFFF" />
+                        <TextBlock Text="Defina quais informações podem acionar a ilha automaticamente." FontSize="12.5" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Border Classes="IslandSettingsCard">
+                        <StackPanel Spacing="11">
+                            <Grid>
+                                <TextBlock Text="Mostrar mídia em reprodução" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <ToggleButton x:Name="OnbShowMediaToggle" Classes="IslandToggle" IsCheckedChanged="OnContentToggleChanged" />
+                            </Grid>
+                            <Grid>
+                                <TextBlock Text="Mostrar notificações do Windows" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <ToggleButton x:Name="OnbShowNotificationsToggle" Classes="IslandToggle" IsCheckedChanged="OnContentToggleChanged" />
+                            </Grid>
+                            <Grid>
+                                <TextBlock Text="Alertas de sistema (carregador, rede, Bluetooth)" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <ToggleButton x:Name="OnbSystemEventsToggle" Classes="IslandToggle" IsCheckedChanged="OnContentToggleChanged" />
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                                <Button
+                                    Content="Permitir notificações no Windows"
+                                    Classes="IslandChipButton"
+                                    Click="OnNotificationPermissionsClick" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- STEP 4: INICIALIZAÇÃO E CONCLUSÃO -->
+                <StackPanel x:Name="Step4Panel" VerticalAlignment="Center" Spacing="14" IsVisible="False">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Inicialização e Uso" FontWeight="SemiBold" FontSize="20" Foreground="#FFFFFF" />
+                        <TextBlock Text="Configure como o WinIsland deve iniciar e se comportar na área de trabalho." FontSize="12.5" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Border Classes="IslandSettingsCard">
+                        <StackPanel Spacing="11">
+                            <Grid>
+                                <TextBlock Text="Iniciar junto com o Windows" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <ToggleButton x:Name="OnbStartWithWindowsToggle" Classes="IslandToggle" IsCheckedChanged="OnStartWithWindowsClick" />
+                            </Grid>
+                            <Grid>
+                                <TextBlock Text="Manter ilha sempre visível" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <ToggleButton x:Name="OnbAlwaysVisibleToggle" Classes="IslandToggle" IsCheckedChanged="OnBehaviorToggleChanged" />
+                            </Grid>
+                            <Grid>
+                                <TextBlock Text="Exibir alça discreta no topo da tela" FontSize="13" Foreground="#F4F4F5" VerticalAlignment="Center" />
+                                <ToggleButton x:Name="OnbShowHandleToggle" Classes="IslandToggle" IsCheckedChanged="OnBehaviorToggleChanged" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock
+                        Text="Dica: leve o mouse ao centro superior da tela para revelar a ilha, clique no centro para abrir a Central de Controles ou clique com o botão direito no ícone da bandeja para abrir os Ajustes."
+                        FontSize="12"
+                        Foreground="#A1A1AA"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Footer Navigation -->
+        <Grid Grid.Row="3" Margin="28,10,28,22" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+            <Button
+                x:Name="BackButton"
+                Grid.Column="0"
+                Content="Voltar"
+                Classes="IslandChipButton"
+                Padding="16,8"
+                IsVisible="False"
+                Click="OnBackClick" />
+
+            <Button
+                x:Name="SkipStepButton"
+                Grid.Column="2"
+                Content="Pular etapa"
+                Classes="IslandChipButton"
+                Padding="16,8"
+                Click="OnSkipStepClick" />
+
+            <Button
+                x:Name="NextButton"
+                Grid.Column="3"
+                Content="Começar"
+                Classes="IslandChipButton"
+                Background="#38BDF8"
+                BorderThickness="0"
+                Foreground="#09090C"
+                FontWeight="SemiBold"
+                Padding="20,8"
+                Click="OnNextClick" />
+        </Grid>
+    </Grid>
+</Window>

@@ -1,28 +1,24 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.WindowsRuntime;
-using Microsoft.UI.Composition;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Windowing;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Hosting;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Animation;
-using Microsoft.UI.Xaml.Media.Imaging;
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Windows.Graphics;
-using Windows.Storage.Streams;
-using Windows.UI;
-using Windows.UI.Notifications.Management;
 using WinIsland.Helpers;
 using WinIsland.Interop;
 using WinIsland.Models;
 using WinIsland.Services;
-using WinRT.Interop;
 
 namespace WinIsland;
 
@@ -51,7 +47,7 @@ public sealed partial class MainWindow : Window
     private const double ControlCenterPillHeight = 240;
     private const double ControlCenterCompactHeight = 200;
     private const double WeatherSearchBaseHeight = 116;
-    private const double WeatherSuggestionRowHeight = 36;
+    private const double WeatherSuggestionRowHeight = 38;
     private const double SystemEventPillWidth = 326;
     private const double SystemEventPillHeight = 58;
     private const double NotificationPillWidth = 396;
@@ -66,28 +62,8 @@ public sealed partial class MainWindow : Window
     private static readonly SolidColorBrush DefaultEqBar3Brush = new(Color.FromArgb(0xFF, 0x34, 0xD3, 0x99));
     private static readonly SolidColorBrush DefaultEqBar4Brush = new(Color.FromArgb(0xFF, 0x10, 0xB9, 0x81));
 
-    private readonly nint _hwnd;
-    private readonly Compositor _compositor;
-    private readonly Visual _pillVisual;
-    private readonly Visual _pillContentVisual;
-    private readonly Visual _topEventPillVisual;
-    private readonly Visual _systemEventViewVisual;
-    private readonly Visual _leftSatelliteVisual;
-    private readonly Visual _rightSatelliteVisual;
-    private readonly Visual _leftDiscVisual;
-    private readonly Visual _rightSatelliteActiveDotVisual;
-    private readonly Visual _titleTrackVisual;
-    private readonly Visual _compactTitleTrackVisual;
-    private readonly Visual _mediaProgressFillVisual;
-    private readonly Visual _mediaProgressThumbVisual;
-    private readonly Visual _systemEventIconBadgeVisual;
-    private readonly Visual _systemEventBatteryFillVisual;
-    private readonly Visual[] _eqVisuals;
-    private readonly PillShadowRig _pillShadowRig;
-    private readonly PillShadowRig _topEventShadowRig;
-    private readonly PillShadowRig _leftSatelliteShadowRig;
-    private readonly PillShadowRig _rightSatelliteShadowRig;
-    private readonly IslandBlurOverlay _blurOverlay;
+    private nint _hwnd;
+    private IslandBlurOverlay? _blurOverlay;
     private readonly List<IslandBlurOverlay.BlurShapeRect> _blurShapes = new(4);
     private bool _isMainBlurSuspended;
     private bool _isTopEventBlurSuspended;
@@ -100,22 +76,38 @@ public sealed partial class MainWindow : Window
     private readonly ControlCenterService _controlCenterService = new();
     private readonly VoiceRecorderService _voiceRecorderService;
     private readonly WebcamTriggerService _webcamTrigger;
-    private readonly TrayIconManager _trayIcon;
+    private TrayIconManager? _trayIcon;
 
-    private readonly DispatcherQueueTimer _clockTimer;
-    private readonly DispatcherQueueTimer _alertDismissTimer;
-    private readonly DispatcherQueueTimer _systemEventDismissTimer;
-    private readonly DispatcherQueueTimer _weatherSearchTimer;
-    private readonly DispatcherQueueTimer _mediaTimelineTimer;
-    private readonly DispatcherQueueTimer _handlePreviewTimer;
+    private readonly DispatcherTimer _clockTimer;
+    private readonly DispatcherTimer _alertDismissTimer;
+    private readonly DispatcherTimer _systemEventDismissTimer;
+    private readonly DispatcherTimer _weatherSearchTimer;
+    private readonly DispatcherTimer _mediaTimelineTimer;
+    private readonly DispatcherTimer _handlePreviewTimer;
     private CancellationTokenSource? _weatherSearchCts;
 
+    private CancellationTokenSource? _pillAnimCts;
+    private CancellationTokenSource? _pillDimAnimCts;
+    private CancellationTokenSource? _panelTransCts;
+    private CancellationTokenSource? _topEventAnimCts;
+    private CancellationTokenSource? _topEventDimCts;
+    private CancellationTokenSource? _leftSatAnimCts;
+    private CancellationTokenSource? _rightSatAnimCts;
+    private CancellationTokenSource? _marqueeCts;
+    private CancellationTokenSource? _compactMarqueeCts;
+    private CancellationTokenSource? _eqAnimCts;
+    private CancellationTokenSource? _discSpinCts;
+    private CancellationTokenSource? _mediaTimelineCts;
+    private CancellationTokenSource? _mediaThumbHoverCts;
+    private CancellationTokenSource? _controlPageAnimCts;
+    private CancellationTokenSource? _sysEventAnimCts;
+    private CancellationTokenSource? _coverBounceCts;
+
     private IslandDisplayMode _currentMode = IslandDisplayMode.Hidden;
-    private UIElement? _currentActivePanel;
+    private Control? _currentActivePanel;
     private MediaInfo _currentMedia = MediaInfo.Empty;
     private MediaAdaptivePalette? _mediaPalette;
     private Color? _wallpaperAccentColor;
-    private int _controlPageAnimSeq;
     private byte[]? _lastArtworkBytes;
     private int _mediaArtSeq;
     private byte[]? _lastMediaAppIconBytes;
@@ -123,9 +115,7 @@ public sealed partial class MainWindow : Window
     private IslandNotification? _activeNotification;
     private SystemEventAlert? _activeSystemEvent;
     private readonly Queue<SystemEventAlert> _pendingSystemEvents = new();
-    private Storyboard? _pillStoryboard;
     private int _islandAnimSeq;
-    private Storyboard? _topEventStoryboard;
     private int _topEventAnimSeq;
     private bool _isTopEventVisible;
 
@@ -140,7 +130,7 @@ public sealed partial class MainWindow : Window
     private bool _isClickThrough = true;
     private double _targetPillWidth = ClockPillWidth;
     private double _targetPillHeight = ClockPillHeight;
-    private double _currentCornerRadius = 27;
+    private double _currentCornerRadius = 28;
     private bool _isEqualizerRunning;
     private bool _isDiscSpinning;
     private bool _leftSatelliteVisible;
@@ -185,197 +175,132 @@ public sealed partial class MainWindow : Window
     private bool _isPointerTracking;
     private bool _isDraggingHorizontally;
     private bool _swipeTriggeredDuringDrag;
-    private uint _trackedPointerId;
-    private Windows.Foundation.Point _pointerPressPoint;
+    private IPointer? _trackedPointer;
+    private Point _pointerPressPoint;
     private DateTime _lastWheelPageSwitchUtc = DateTime.MinValue;
 
     public unsafe MainWindow()
     {
         InitializeComponent();
 
-        SystemBackdrop = new TransparentBackdrop();
+        try
+        {
+            using var iconStream = AssetLoader.Open(new Uri("avares://WinIsland/Assets/AppIcon.ico"));
+            Icon = new WindowIcon(iconStream);
+        }
+        catch
+        {
+        }
 
-        _hwnd = WindowNative.GetWindowHandle(this);
         _subclassTarget = this;
+        RenderOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
 
-        ConfigureOverlayWindow();
-        _blurOverlay = new IslandBlurOverlay(_hwnd);
-        _blurOverlay.SetBlurIntensity(_settingsService.Current.BlurIntensityPercent);
-        NativeMethods.SetWindowSubclass(_hwnd, &WindowSubclassProc, SubclassId, 0);
+        // Prepare RenderTransform chains on animated containers
+        AnimHelper.EnsureTransforms(IslandPillContainer, out var pillTt, out var pillSt, out _);
+        pillTt.Y = HiddenOffsetY;
+        pillSt.ScaleX = 0.86;
+        pillSt.ScaleY = 0.74;
+        IslandPillContainer.Opacity = 0;
+        IslandPillContainer.IsVisible = false;
 
-        ElementCompositionPreview.SetIsTranslationEnabled(IslandPillContainer, true);
-        _pillVisual = ElementCompositionPreview.GetElementVisual(IslandPillContainer);
-        _compositor = _pillVisual.Compositor;
+        AnimHelper.EnsureTransforms(PillContentHost, out _, out _, out _);
+        AnimHelper.EnsureTransforms(LeftSatelliteContainer, out var lTt, out var lSt, out _);
+        lTt.X = -160;
+        lTt.Y = HiddenOffsetY;
+        lSt.ScaleX = 0.4;
+        lSt.ScaleY = 0.4;
+        LeftSatelliteContainer.Opacity = 0;
+        LeftSatelliteContainer.IsVisible = false;
 
-        _pillShadowRig = new PillShadowRig(_compositor, IslandShadowHost, blurPx: 18, offsetY: 1, maxAlpha: 152, supportNotch: true);
-        _pillShadowRig.Update(_targetPillWidth, _targetPillHeight, _currentCornerRadius);
+        AnimHelper.EnsureTransforms(RightSatelliteContainer, out var rTt, out var rSt, out _);
+        rTt.X = 160;
+        rTt.Y = HiddenOffsetY;
+        rSt.ScaleX = 0.4;
+        rSt.ScaleY = 0.4;
+        RightSatelliteContainer.Opacity = 0;
+        RightSatelliteContainer.IsVisible = false;
 
-        _pillContentVisual = ElementCompositionPreview.GetElementVisual(PillContentHost);
-        _pillContentVisual.Opacity = 1f;
+        AnimHelper.EnsureTransforms(LeftSatelliteDiscIcon, out _, out _, out _);
+        AnimHelper.EnsureTransforms(MediaTitleTrack, out _, out _, out _);
+        AnimHelper.EnsureTransforms(CompactMediaTitleTrack, out _, out _, out _);
 
-        ElementCompositionPreview.SetIsTranslationEnabled(LeftSatelliteContainer, true);
-        LeftSatelliteContainer.Visibility = Visibility.Collapsed;
-        _leftSatelliteVisual = ElementCompositionPreview.GetElementVisual(LeftSatelliteContainer);
-        _leftSatelliteVisual.CenterPoint = new Vector3((float)(SatelliteSizeDip / 2.0), (float)(SatelliteSizeDip / 2.0), 0f);
-        _leftSatelliteVisual.Properties.InsertVector3("Translation", new Vector3(-160f, (float)HiddenOffsetY, 0f));
-        _leftSatelliteVisual.Scale = new Vector3(0.4f, 0.4f, 1f);
-        _leftSatelliteVisual.Opacity = 0f;
-        _leftSatelliteShadowRig = new PillShadowRig(_compositor, LeftSatelliteShadowHost, blurPx: 14, offsetY: 1, maxAlpha: 140);
-        _leftSatelliteShadowRig.Update(SatelliteSizeDip, SatelliteSizeDip, SatelliteSizeDip / 2.0);
+        AnimHelper.EnsureTransforms(MediaProgressFill, out _, out var fillSt, out _);
+        fillSt.ScaleX = 0;
 
-        ElementCompositionPreview.SetIsTranslationEnabled(RightSatelliteContainer, true);
-        RightSatelliteContainer.Visibility = Visibility.Collapsed;
-        _rightSatelliteVisual = ElementCompositionPreview.GetElementVisual(RightSatelliteContainer);
-        _rightSatelliteVisual.CenterPoint = new Vector3((float)(SatelliteSizeDip / 2.0), (float)(SatelliteSizeDip / 2.0), 0f);
-        _rightSatelliteVisual.Properties.InsertVector3("Translation", new Vector3(160f, (float)HiddenOffsetY, 0f));
-        _rightSatelliteVisual.Scale = new Vector3(0.4f, 0.4f, 1f);
-        _rightSatelliteVisual.Opacity = 0f;
-        _rightSatelliteShadowRig = new PillShadowRig(_compositor, RightSatelliteShadowHost, blurPx: 14, offsetY: 1, maxAlpha: 140);
-        _rightSatelliteShadowRig.Update(SatelliteSizeDip, SatelliteSizeDip, SatelliteSizeDip / 2.0);
+        AnimHelper.EnsureTransforms(MediaProgressThumb, out _, out var thumbSt, out _);
+        thumbSt.ScaleX = 0.4;
+        thumbSt.ScaleY = 0.4;
+        MediaProgressThumb.Opacity = 0;
 
-        _leftDiscVisual = ElementCompositionPreview.GetElementVisual(LeftSatelliteDiscIcon);
-        _leftDiscVisual.CenterPoint = new Vector3(11f, 11f, 0f);
-        _rightSatelliteActiveDotVisual = ElementCompositionPreview.GetElementVisual(RightSatelliteActiveDot);
-        _rightSatelliteActiveDotVisual.Opacity = 0f;
+        AnimHelper.EnsureTransforms(SystemEventIconBadge, out _, out _, out _);
+        AnimHelper.EnsureTransforms(SystemEventBatteryFill, out _, out _, out _);
 
-        ElementCompositionPreview.SetIsTranslationEnabled(MediaTitleTrack, true);
-        _titleTrackVisual = ElementCompositionPreview.GetElementVisual(MediaTitleTrack);
+        AnimHelper.EnsureTransforms(TopEventContainer, out var teTt, out var teSt, out _);
+        teTt.Y = HiddenOffsetY;
+        teSt.ScaleX = 0.65;
+        teSt.ScaleY = 0.65;
+        TopEventContainer.Opacity = 0;
+        TopEventContainer.IsVisible = false;
+        AnimHelper.EnsureTransforms(SystemEventView, out _, out _, out _);
+        SystemEventView.Opacity = 0;
 
-        ElementCompositionPreview.SetIsTranslationEnabled(CompactMediaTitleTrack, true);
-        _compactTitleTrackVisual = ElementCompositionPreview.GetElementVisual(CompactMediaTitleTrack);
-
-        _mediaProgressFillVisual = ElementCompositionPreview.GetElementVisual(MediaProgressFill);
-        _mediaProgressFillVisual.CenterPoint = new Vector3(0f, 2.5f, 0f);
-        _mediaProgressFillVisual.Scale = new Vector3(0f, 1f, 1f);
-
-        ElementCompositionPreview.SetIsTranslationEnabled(MediaProgressThumb, true);
-        _mediaProgressThumbVisual = ElementCompositionPreview.GetElementVisual(MediaProgressThumb);
-        _mediaProgressThumbVisual.CenterPoint = new Vector3(5f, 5f, 0f);
-        _mediaProgressThumbVisual.Properties.InsertVector3("Translation", Vector3.Zero);
-        _mediaProgressThumbVisual.Scale = new Vector3(0.4f, 0.4f, 1f);
-        _mediaProgressThumbVisual.Opacity = 0f;
-
-        _systemEventIconBadgeVisual = ElementCompositionPreview.GetElementVisual(SystemEventIconBadge);
-        _systemEventIconBadgeVisual.CenterPoint = new Vector3(18f, 18f, 0f);
-        _systemEventBatteryFillVisual = ElementCompositionPreview.GetElementVisual(SystemEventBatteryFill);
-        _systemEventBatteryFillVisual.CenterPoint = Vector3.Zero;
-
-        ElementCompositionPreview.SetIsTranslationEnabled(TopEventContainer, true);
-        TopEventContainer.Visibility = Visibility.Collapsed;
-        _topEventPillVisual = ElementCompositionPreview.GetElementVisual(TopEventContainer);
-        _topEventPillVisual.CenterPoint = new Vector3(21f, 21f, 0f);
-        _topEventPillVisual.Properties.InsertVector3("Translation", new Vector3(0f, (float)HiddenOffsetY, 0f));
-        _topEventPillVisual.Scale = new Vector3(0.65f, 0.65f, 1f);
-        _topEventPillVisual.Opacity = 0f;
-        _topEventShadowRig = new PillShadowRig(_compositor, TopEventShadowHost, blurPx: 16, offsetY: 1, maxAlpha: 148);
-        _topEventShadowRig.Update(SystemEventPillWidth, SystemEventPillHeight, SystemEventPillHeight / 2.0);
-
-        _systemEventViewVisual = ElementCompositionPreview.GetElementVisual(SystemEventView);
-        _systemEventViewVisual.CenterPoint = new Vector3((float)(SystemEventPillWidth / 2.0), (float)(SystemEventPillHeight / 2.0), 0f);
-        _systemEventViewVisual.Opacity = 0f;
-
-        foreach (UIElement panel in new UIElement[]
+        foreach (var panel in new Control[]
         {
             ClockView, MediaView, WeatherView, CalendarView, ControlCenterView, NotificationView,
             ControlShortcutsPage1, ControlShortcutsPage2
         })
         {
-            ElementCompositionPreview.SetIsTranslationEnabled(panel, true);
+            AnimHelper.EnsureTransforms(panel, out _, out _, out _);
         }
 
-        _eqVisuals =
-        [
-            ElementCompositionPreview.GetElementVisual(EqBar1),
-            ElementCompositionPreview.GetElementVisual(EqBar2),
-            ElementCompositionPreview.GetElementVisual(EqBar3),
-            ElementCompositionPreview.GetElementVisual(EqBar4)
-        ];
-        foreach (var eqVisual in _eqVisuals)
+        foreach (var eq in new[] { EqBar1, EqBar2, EqBar3, EqBar4 })
         {
-            eqVisual.CenterPoint = new Vector3(1.4f, 10f, 0f);
-            eqVisual.Scale = new Vector3(1f, 0.3f, 1f);
+            AnimHelper.EnsureTransforms(eq, out _, out var eqSt, out _);
+            eqSt.ScaleY = 0.3;
         }
 
-        // Start smoothly tucked above the top screen edge (hidden)
-        _pillVisual.Properties.InsertVector3("Translation", new Vector3(0f, (float)HiddenOffsetY, 0f));
-        _pillVisual.Scale = new Vector3(0.86f, 0.74f, 1f);
-        _pillVisual.Opacity = 0f;
-        IslandPillContainer.Visibility = Visibility.Collapsed;
-        SyncBlurOverlay();
-
-        _systemEventsService = new SystemEventsService(DispatcherQueue, _settingsService);
+        _systemEventsService = new SystemEventsService(_settingsService);
         _systemEventsService.EventTriggered += OnSystemEventTriggered;
 
-        _weatherService = new WeatherService(DispatcherQueue, _settingsService);
+        _weatherService = new WeatherService(_settingsService);
         _weatherService.WeatherUpdated += OnWeatherUpdated;
 
-        _voiceRecorderService = new VoiceRecorderService(DispatcherQueue);
+        _voiceRecorderService = new VoiceRecorderService();
         _voiceRecorderService.StateChanged += OnVoiceRecorderStateChanged;
 
-        // System tray icon + window icon using standardized WinIsland logo
-        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
-        if (File.Exists(iconPath))
-        {
-            AppWindow.SetIcon(iconPath);
-        }
-        _trayIcon = new TrayIconManager(_hwnd, iconPath, "WinIsland — Clique para abrir configurações");
-        _trayIcon.IsPinnedProvider = () => _settingsService.Current.AlwaysVisible;
-        _trayIcon.ToggleVisibilityRequested += OnTrayToggleVisibility;
-        _trayIcon.TogglePinRequested += OnTrayTogglePin;
-        _trayIcon.OpenSettingsRequested += OnTrayOpenSettings;
-        _trayIcon.TestNotificationRequested += () => _notificationService.EmitDemoNotification();
-        _trayIcon.TestSystemEventRequested += () => _systemEventsService.EmitDemoEvent();
-        _trayIcon.NotificationSettingsRequested += () => _ = _notificationService.RetryAccessAsync();
-        _trayIcon.ExitRequested += CloseApplication;
-
-        // Top-center webcam trigger & dynamic click-through hit testing
         _webcamTrigger = new WebcamTriggerService(
-            DispatcherQueue,
             GetVisibleHitBounds,
+            GetPrimaryScreenBounds,
             () => _currentMode != IslandDisplayMode.Hidden || _isTopEventVisible,
             GetDpiScale);
-        _webcamTrigger.SetHandleSize(_settingsService.Current.TriggerHandleWidthPx, _settingsService.Current.TriggerHandleHeightPx);
         _webcamTrigger.EngagementChanged += OnCursorEngagementChanged;
         _webcamTrigger.PointerOverPillChanged += OnPointerOverPillChanged;
         _webcamTrigger.ClickedOutsideInteractiveArea += OnClickedOutsideIsland;
         _webcamTrigger.EnsureTopMostTick += () => EnsureAlwaysOnTop(force: false);
 
-        // Clock timer (1s)
-        _clockTimer = DispatcherQueue.CreateTimer();
-        _clockTimer.Interval = TimeSpan.FromSeconds(1);
-        _clockTimer.IsRepeating = true;
+        _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _clockTimer.Tick += (_, _) => UpdateClockDisplay();
 
-        // Notification auto-hide timer
-        _alertDismissTimer = DispatcherQueue.CreateTimer();
-        _alertDismissTimer.Interval = TimeSpan.FromSeconds(_settingsService.Current.AlertDurationSeconds);
-        _alertDismissTimer.IsRepeating = false;
+        _alertDismissTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(_settingsService.Current.AlertDurationSeconds) };
         _alertDismissTimer.Tick += OnAlertTimeout;
 
-        // Top system event pill auto-hide timer
-        _systemEventDismissTimer = DispatcherQueue.CreateTimer();
-        _systemEventDismissTimer.Interval = TimeSpan.FromSeconds(_settingsService.Current.StatusAlertDurationSeconds);
-        _systemEventDismissTimer.IsRepeating = false;
+        _systemEventDismissTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(_settingsService.Current.StatusAlertDurationSeconds) };
         _systemEventDismissTimer.Tick += OnSystemEventTimeout;
 
-        // Pill weather autocomplete debounce timer
-        _weatherSearchTimer = DispatcherQueue.CreateTimer();
-        _weatherSearchTimer.Interval = TimeSpan.FromMilliseconds(280);
-        _weatherSearchTimer.IsRepeating = false;
-        _weatherSearchTimer.Tick += (_, _) => _ = SearchPillWeatherLocationsAsync();
+        _weatherSearchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(280) };
+        _weatherSearchTimer.Tick += (_, _) =>
+        {
+            _weatherSearchTimer.Stop();
+            _ = SearchPillWeatherLocationsAsync();
+        };
 
-        // Expanded media playback timestamp refresh timer
-        _mediaTimelineTimer = DispatcherQueue.CreateTimer();
-        _mediaTimelineTimer.Interval = TimeSpan.FromMilliseconds(500);
-        _mediaTimelineTimer.IsRepeating = true;
+        _mediaTimelineTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _mediaTimelineTimer.Tick += (_, _) => UpdateMediaElapsedText();
 
-        // Temporary handle preview timer while editing handle settings
-        _handlePreviewTimer = DispatcherQueue.CreateTimer();
-        _handlePreviewTimer.Interval = TimeSpan.FromMilliseconds(2600);
-        _handlePreviewTimer.IsRepeating = false;
+        _handlePreviewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2600) };
         _handlePreviewTimer.Tick += (_, _) =>
         {
+            _handlePreviewTimer.Stop();
             _isHandlePreviewPinned = false;
             UpdateTriggerHandleVisual();
         };
@@ -384,20 +309,40 @@ public sealed partial class MainWindow : Window
         _mediaService.MediaChanged += OnMediaChanged;
         _notificationService.NotificationReceived += OnNotificationReceived;
 
-        AppWindow.Changed += OnAppWindowChanged;
-        Activated += OnWindowActivated;
-        RootCanvas.Loaded += OnRootLoaded;
+        Opened += OnWindowOpened;
+        Activated += (_, _) => EnsureAlwaysOnTop(force: true);
         Closed += OnWindowClosed;
 
         ApplyAppearanceSettings(animatePosition: false);
         UpdateClockDisplay();
     }
 
-    private async void OnRootLoaded(object sender, RoutedEventArgs e)
+    private async void OnWindowOpened(object? sender, EventArgs e)
     {
-        ConfigureOverlayWindow();
+        _hwnd = TryGetPlatformHandle()?.Handle ?? 0;
+        if (_hwnd != 0)
+        {
+            ConfigureOverlayWindow();
+            _blurOverlay = new IslandBlurOverlay(_hwnd);
+            _blurOverlay.SetBlurIntensity(_settingsService.Current.BlurIntensityPercent);
+            unsafe
+            {
+                NativeMethods.SetWindowSubclass(_hwnd, &WindowSubclassProc, SubclassId, 0);
+            }
+
+            string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            _trayIcon = new TrayIconManager(_hwnd, iconPath, "WinIsland — Clique para abrir configurações");
+            _trayIcon.IsPinnedProvider = () => _settingsService.Current.AlwaysVisible;
+            _trayIcon.ToggleVisibilityRequested += OnTrayToggleVisibility;
+            _trayIcon.TogglePinRequested += OnTrayTogglePin;
+            _trayIcon.OpenSettingsRequested += OnTrayOpenSettings;
+            _trayIcon.TestNotificationRequested += () => _notificationService.EmitDemoNotification();
+            _trayIcon.TestSystemEventRequested += () => _systemEventsService.EmitDemoEvent();
+            _trayIcon.NotificationSettingsRequested += () => _ = _notificationService.RetryAccessAsync();
+            _trayIcon.ExitRequested += CloseApplication;
+        }
+
         EnsureAlwaysOnTop(force: true);
-        UpdatePillCenterPoint(_targetPillWidth);
 
         _clockTimer.Start();
         _webcamTrigger.Start();
@@ -421,31 +366,12 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnWindowActivated(object sender, WindowActivatedEventArgs args)
-    {
-        EnsureAlwaysOnTop(force: true);
-    }
-
-    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
-    {
-        if (args.DidZOrderChange)
-        {
-            EnsureAlwaysOnTop(force: false);
-        }
-    }
-
     private void ConfigureOverlayWindow()
     {
-        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        if (_hwnd == 0)
         {
-            presenter.IsAlwaysOnTop = true;
-            presenter.IsMaximizable = false;
-            presenter.IsMinimizable = false;
-            presenter.IsResizable = false;
-            presenter.SetBorderAndTitleBar(false, false);
+            return;
         }
-
-        AppWindow.IsShownInSwitchers = false;
 
         long style = NativeMethods.GetWindowLongPtr(_hwnd, NativeMethods.GWL_STYLE).ToInt64();
         style &= ~(NativeMethods.WS_CAPTION |
@@ -467,15 +393,6 @@ public sealed partial class MainWindow : Window
         NativeMethods.SetWindowLongPtr(_hwnd, NativeMethods.GWL_EXSTYLE, new nint(exStyle));
         _isClickThrough = true;
 
-        var margins = new NativeMethods.MARGINS
-        {
-            cxLeftWidth = -1,
-            cxRightWidth = -1,
-            cyTopHeight = -1,
-            cyBottomHeight = -1
-        };
-        NativeMethods.DwmExtendFrameIntoClientArea(_hwnd, ref margins);
-
         int ncPolicy = NativeMethods.DWMNCRP_DISABLED;
         NativeMethods.DwmSetWindowAttribute(_hwnd, NativeMethods.DWMWA_NCRENDERING_POLICY, ref ncPolicy, sizeof(int));
 
@@ -488,10 +405,20 @@ public sealed partial class MainWindow : Window
         PositionOverlayAtTopCenter();
     }
 
+    private RectInt32? GetPrimaryScreenBounds()
+    {
+        var primary = Screens.Primary;
+        if (primary is null)
+        {
+            return null;
+        }
+
+        return new RectInt32(primary.Bounds.X, primary.Bounds.Y, primary.Bounds.Width, primary.Bounds.Height);
+    }
+
     private bool TryGetOverlayBoundsPx(out int x, out int y, out int widthPx, out int heightPx, out double scale)
     {
-        var primary = DisplayArea.Primary;
-        if (primary is null)
+        if (GetPrimaryScreenBounds() is not { } bounds || bounds.Width <= 0)
         {
             x = y = widthPx = heightPx = 0;
             scale = 1.0;
@@ -501,14 +428,14 @@ public sealed partial class MainWindow : Window
         scale = GetDpiScale();
         widthPx = (int)Math.Round(OverlayWidthDip * scale);
         heightPx = (int)Math.Round(OverlayHeightDip * scale);
-        x = primary.OuterBounds.X + ((primary.OuterBounds.Width - widthPx) / 2);
-        y = primary.OuterBounds.Y;
+        x = bounds.X + ((bounds.Width - widthPx) / 2);
+        y = bounds.Y;
         return true;
     }
 
     private void PositionOverlayAtTopCenter()
     {
-        if (!TryGetOverlayBoundsPx(out int x, out int y, out int widthPx, out int heightPx, out _))
+        if (_hwnd == 0 || !TryGetOverlayBoundsPx(out int x, out int y, out int widthPx, out int heightPx, out _))
         {
             return;
         }
@@ -541,8 +468,8 @@ public sealed partial class MainWindow : Window
 
         if (_currentMode != IslandDisplayMode.Hidden && !_isMainBlurSuspended)
         {
-            double w = IslandPill.ActualWidth > 1 ? IslandPill.ActualWidth : _targetPillWidth;
-            double h = IslandPill.ActualHeight > 1 ? IslandPill.ActualHeight : _targetPillHeight;
+            double w = IslandPill.Bounds.Width > 1 ? IslandPill.Bounds.Width : _targetPillWidth;
+            double h = IslandPill.Bounds.Height > 1 ? IslandPill.Bounds.Height : _targetPillHeight;
             double x = (OverlayWidthDip - w) / 2.0;
             double y = GetActiveIslandTopOffsetDip();
             bool isNotch = _settingsService.Current.AppearanceStyle == IslandAppearanceStyle.Notch;
@@ -559,7 +486,6 @@ public sealed partial class MainWindow : Window
             double satSize = _currentSatelliteSizeDip;
             double sideOffsetX = _targetPillWidth / 2.0 + SatelliteGapDip + satSize / 2.0;
             double baseCenterX = (OverlayWidthDip - satSize) / 2.0;
-            // Inset 1 DIP so aliased GDI region never pokes outside anti-aliased WinUI circle edge
             double blurSize = Math.Max(10.0, satSize - 2.0);
             double satRadius = blurSize / 2.0;
 
@@ -586,8 +512,8 @@ public sealed partial class MainWindow : Window
 
         if (_isTopEventVisible && !_isTopEventBlurSuspended)
         {
-            double w = TopEventPill.ActualWidth > 1 ? TopEventPill.ActualWidth : SystemEventPillWidth;
-            double h = TopEventPill.ActualHeight > 1 ? TopEventPill.ActualHeight : SystemEventPillHeight;
+            double w = TopEventPill.Bounds.Width > 1 ? TopEventPill.Bounds.Width : SystemEventPillWidth;
+            double h = TopEventPill.Bounds.Height > 1 ? TopEventPill.Bounds.Height : SystemEventPillHeight;
             _blurShapes.Add(new IslandBlurOverlay.BlurShapeRect(
                 (OverlayWidthDip - w) / 2.0,
                 GetTopEventPillYDip(),
@@ -618,15 +544,6 @@ public sealed partial class MainWindow : Window
         _isEnforcingTopMost = true;
         try
         {
-            if (AppWindow.Presenter is OverlappedPresenter presenter)
-            {
-                if (missingTopMostStyle && presenter.IsAlwaysOnTop)
-                {
-                    presenter.IsAlwaysOnTop = false;
-                }
-                presenter.IsAlwaysOnTop = true;
-            }
-
             long desiredExStyle = exStyle |
                                   NativeMethods.WS_EX_TOOLWINDOW |
                                   NativeMethods.WS_EX_TOPMOST |
@@ -690,8 +607,16 @@ public sealed partial class MainWindow : Window
 
     private double GetDpiScale()
     {
-        uint dpi = NativeMethods.GetDpiForWindow(_hwnd);
-        return dpi > 0 ? dpi / 96.0 : 1.0;
+        if (_hwnd != 0)
+        {
+            uint dpi = NativeMethods.GetDpiForWindow(_hwnd);
+            if (dpi > 0)
+            {
+                return dpi / 96.0;
+            }
+        }
+
+        return Screens.Primary?.Scaling ?? 1.0;
     }
 
     private double GetActiveTopOffsetDip() =>
@@ -716,11 +641,12 @@ public sealed partial class MainWindow : Window
             return [];
         }
 
-        double scale = GetDpiScale();
-        var winPos = AppWindow.Position;
-        var winSize = AppWindow.Size;
-        int centerX = winPos.X + (winSize.Width / 2);
+        if (!TryGetOverlayBoundsPx(out int winX, out int winY, out int winW, out _, out double scale))
+        {
+            return [];
+        }
 
+        int centerX = winX + (winW / 2);
         var rects = new List<RectInt32>(4);
 
         if (_isTopEventVisible)
@@ -728,7 +654,7 @@ public sealed partial class MainWindow : Window
             int topW = (int)Math.Round(SystemEventPillWidth * scale);
             int topH = (int)Math.Round(SystemEventPillHeight * scale);
             int topX = centerX - (topW / 2);
-            int topY = winPos.Y + (int)Math.Round(GetTopEventPillYDip() * scale);
+            int topY = winY + (int)Math.Round(GetTopEventPillYDip() * scale);
             rects.Add(new RectInt32(topX, topY, topW, topH));
         }
 
@@ -738,7 +664,7 @@ public sealed partial class MainWindow : Window
             int pillW = (int)Math.Round(_targetPillWidth * scale);
             int pillH = (int)Math.Round(_targetPillHeight * scale);
             int pillX = centerX - (pillW / 2);
-            int pillY = winPos.Y + (int)Math.Round(islandTop * scale);
+            int pillY = winY + (int)Math.Round(islandTop * scale);
             rects.Add(new RectInt32(pillX, pillY, pillW, pillH));
 
             int satSize = (int)Math.Round(_currentSatelliteSizeDip * scale);
@@ -747,14 +673,14 @@ public sealed partial class MainWindow : Window
             if (_leftSatelliteVisible)
             {
                 int leftX = pillX - satGap - satSize;
-                int leftY = winPos.Y + (int)Math.Round((islandTop + _leftSatelliteTopOffsetDip) * scale);
+                int leftY = winY + (int)Math.Round((islandTop + _leftSatelliteTopOffsetDip) * scale);
                 rects.Add(new RectInt32(leftX, leftY, satSize, satSize));
             }
 
             if (_rightSatelliteVisible)
             {
                 int rightX = pillX + pillW + satGap;
-                int rightY = winPos.Y + (int)Math.Round((islandTop + _rightSatelliteTopOffsetDip) * scale);
+                int rightY = winY + (int)Math.Round((islandTop + _rightSatelliteTopOffsetDip) * scale);
                 rects.Add(new RectInt32(rightX, rightY, satSize, satSize));
             }
         }
@@ -764,7 +690,7 @@ public sealed partial class MainWindow : Window
 
     private void SetClickThrough(bool clickThrough)
     {
-        if (_isClickThrough == clickThrough)
+        if (_hwnd == 0 || _isClickThrough == clickThrough)
         {
             return;
         }
@@ -810,11 +736,11 @@ public sealed partial class MainWindow : Window
         {
             _keepMediaWhileEngaged = false;
             _isManualToggleVisible = false;
-            if (_activeNotification is not null && !_alertDismissTimer.IsRunning)
+            if (_activeNotification is not null && !_alertDismissTimer.IsEnabled)
             {
                 _alertDismissTimer.Start();
             }
-            if (_isTopEventVisible && _activeSystemEvent is not null && !_systemEventDismissTimer.IsRunning)
+            if (_isTopEventVisible && _activeSystemEvent is not null && !_systemEventDismissTimer.IsEnabled)
             {
                 _systemEventDismissTimer.Start();
             }
@@ -855,7 +781,7 @@ public sealed partial class MainWindow : Window
 
     private void OnMediaChanged(MediaInfo media)
     {
-        DispatcherQueue.TryEnqueue(async () =>
+        Dispatcher.UIThread.Post(async () =>
         {
             if (_isClosing)
             {
@@ -876,7 +802,7 @@ public sealed partial class MainWindow : Window
 
     private void OnNotificationReceived(IslandNotification notification)
     {
-        DispatcherQueue.TryEnqueue(async () =>
+        Dispatcher.UIThread.Post(async () =>
         {
             if (_isClosing || !_settingsService.Current.ShowNotifications)
             {
@@ -951,20 +877,20 @@ public sealed partial class MainWindow : Window
         }
         else if (isSwapFromQueue)
         {
-            _topEventStoryboard?.Stop();
+            AnimHelper.CancelAndReset(ref _topEventAnimCts);
+            AnimHelper.CancelAndReset(ref _topEventDimCts);
+            _topEventAnimCts = new CancellationTokenSource();
+            var ct = _topEventAnimCts.Token;
+
             TopEventPill.Width = SystemEventPillWidth;
             TopEventPill.Height = SystemEventPillHeight;
-            _systemEventViewVisual.StopAnimation(nameof(Visual.Opacity));
-            _systemEventViewVisual.Opacity = 1f;
-            _topEventPillVisual.CenterPoint = new Vector3((float)(SystemEventPillWidth / 2.0), (float)(SystemEventPillHeight / 2.0), 0f);
+            SystemEventView.Opacity = 1;
             UpdateTopEventPosition(animate: true);
-            _topEventPillVisual.StopAnimation(nameof(Visual.Scale));
-            _topEventPillVisual.Scale = new Vector3(0.86f, 0.86f, 1f);
-            var swapSpring = _compositor.CreateSpringVector3Animation();
-            swapSpring.FinalValue = Vector3.One;
-            swapSpring.DampingRatio = 0.68f;
-            swapSpring.Period = TimeSpan.FromMilliseconds(42);
-            _topEventPillVisual.StartAnimation(nameof(Visual.Scale), swapSpring);
+
+            AnimHelper.EnsureTransforms(TopEventContainer, out _, out var st, out _);
+            var spring = AnimHelper.CreateSpring(240, 20);
+            _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleXProperty, 0.86d, 1d, 320, spring, ct);
+            _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, 0.86d, 1d, 320, spring, ct);
             SyncBlurOverlay();
         }
         else
@@ -996,14 +922,16 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnAlertTimeout(DispatcherQueueTimer sender, object args)
+    private void OnAlertTimeout(object? sender, EventArgs args)
     {
+        _alertDismissTimer.Stop();
         _activeNotification = null;
         EvaluateDisplayMode();
     }
 
-    private void OnSystemEventTimeout(DispatcherQueueTimer sender, object args)
+    private void OnSystemEventTimeout(object? sender, EventArgs args)
     {
+        _systemEventDismissTimer.Stop();
         DismissTopSystemEvent();
     }
 
@@ -1095,56 +1023,58 @@ public sealed partial class MainWindow : Window
 
         if (nextMode == IslandDisplayMode.Hidden)
         {
-            _isManualToggleVisible = false;
-            _isMediaExpanded = false;
-            _isProgressTrackHovered = false;
-            AnimateMediaProgressThumbHover(hovered: false, animate: false);
-            _isWeatherPageOpen = false;
-            _isWeatherEditingLocation = false;
             _isCalendarPageOpen = false;
+            _isWeatherPageOpen = false;
             _isControlCenterOpen = false;
             _calendarOpenedFromControlCenter = false;
             _weatherOpenedFromControlCenter = false;
-            _isWeatherBoxHovered = false;
-            _isWeatherBoxFocused = false;
+            _isWeatherEditingLocation = false;
             HidePillWeatherSuggestions(resizePill: false);
-            SyncWindowActivationStyle();
-            _pendingSlideFromLeft = null;
-            UpdateMediaTimelineTimerState();
-            SetClickThrough(true);
+            _isMediaExpanded = false;
+            _isProgressTrackHovered = false;
+            AnimateMediaProgressThumbHover(hovered: false, animate: false);
+            SyncMediaExpandedVisibility();
+            SetClickThrough(!_isTopEventVisible || !_isPointerOverPill);
             AnimateHide();
             UpdateSatellites(IslandDisplayMode.Hidden, previousMode, animate: true);
+            if (_isTopEventVisible)
+            {
+                UpdateTopEventPosition(animate: true);
+            }
+            UpdateMediaTimelineTimerState();
+            UpdateEqualizerState();
+            UpdateDiscSpinState();
+            UpdateTriggerHandleVisual();
+            _webcamTrigger.SetOutsideClickWatchEnabled(false);
+            return;
         }
-        else
+
+        if (previousMode == IslandDisplayMode.Hidden)
         {
-            IslandPillContainer.Opacity = 1.0;
-            IslandPillContainer.Visibility = Visibility.Visible;
             PositionOverlayAtTopCenter();
             EnsureAlwaysOnTop(force: true);
-            ApplyModeContentAndSize(
-                nextMode,
-                previousMode,
-                animateResize: previousMode != IslandDisplayMode.Hidden);
-
-            if (previousMode == IslandDisplayMode.Hidden)
-            {
-                AnimateShow();
-            }
-
-            UpdateMediaTimelineTimerState();
-            UpdateSatellites(nextMode, previousMode, animate: true);
-            SetClickThrough(!_isPointerOverPill);
         }
 
+        ApplyModeContentAndSize(nextMode, previousMode, animateResize: previousMode != IslandDisplayMode.Hidden);
         ApplyMediaAdaptiveAppearance();
-        UpdateEqualizerState();
-        UpdateDiscSpinState();
-        UpdateTriggerHandleVisual();
+
+        if (previousMode == IslandDisplayMode.Hidden)
+        {
+            AnimateShow();
+        }
+
+        UpdateSatellites(nextMode, previousMode, animate: true);
         if (_isTopEventVisible)
         {
             UpdateTopEventPosition(animate: true);
         }
-        _webcamTrigger.SetOutsideClickWatchEnabled(_currentMode == IslandDisplayMode.Media && _isMediaExpanded);
+
+        UpdateMediaTimelineTimerState();
+        UpdateEqualizerState();
+        UpdateDiscSpinState();
+        UpdateTriggerHandleVisual();
+        _webcamTrigger.SetOutsideClickWatchEnabled(nextMode == IslandDisplayMode.Media && _isMediaExpanded);
+        SetClickThrough(false);
     }
 
     private void ComputeModePillDimensions(IslandDisplayMode mode, out double targetW, out double targetH, out double bottomCornerRadius)
@@ -1207,6 +1137,9 @@ public sealed partial class MainWindow : Window
                 bottomCornerRadius = Math.Min(28.0, targetH / 2.0);
                 break;
         }
+
+        targetW = Math.Round(targetW / 2.0) * 2.0;
+        targetH = Math.Round(targetH);
     }
 
     private void ApplyModeContentAndSize(
@@ -1214,26 +1147,17 @@ public sealed partial class MainWindow : Window
         IslandDisplayMode previousMode,
         bool animateResize)
     {
-        ComputeModePillDimensions(mode, out double targetW, out double targetH, out double bottomCornerRadius);
-        UIElement targetPanel;
+        double targetW;
+        double targetH;
+        double bottomCornerRadius;
+        ComputeModePillDimensions(mode, out targetW, out targetH, out bottomCornerRadius);
+        Control targetPanel;
 
         switch (mode)
         {
             case IslandDisplayMode.Media:
                 SyncMediaExpandedVisibility();
                 targetPanel = MediaView;
-                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
-                {
-                    if (_isMediaExpanded)
-                    {
-                        UpdateTitleMarquee(forceRestart: true);
-                        UpdateMediaTimelineUiAndAnimation();
-                    }
-                    else
-                    {
-                        UpdateCompactTitleMarquee(forceRestart: true);
-                    }
-                });
                 break;
 
             case IslandDisplayMode.Weather:
@@ -1268,22 +1192,16 @@ public sealed partial class MainWindow : Window
         _pendingSlideFromLeft = null;
 
         PanelExpandAnchor expandAnchor = ResolveExpandAnchor(previousMode, mode);
-        double prevW = _targetPillWidth;
-        double prevH = _targetPillHeight;
-
         _targetPillWidth = targetW;
         _targetPillHeight = targetH;
         _currentCornerRadius = bottomCornerRadius;
         ApplyPillCornerRadius(bottomCornerRadius);
-        UpdatePillCenterPoint(targetW, expandAnchor);
 
         TransitionToPanel(
             targetPanel,
             animateTransition: animateResize,
             slideFromLeft: slideFromLeft,
-            expandAnchor: expandAnchor,
-            previousWidth: prevW,
-            previousHeight: prevH);
+            expandAnchor: expandAnchor);
 
         if (animateResize)
         {
@@ -1348,33 +1266,33 @@ public sealed partial class MainWindow : Window
     }
 
     private void TransitionToPanel(
-        UIElement targetPanel,
+        Control targetPanel,
         bool animateTransition,
         bool slideFromLeft,
-        PanelExpandAnchor expandAnchor = PanelExpandAnchor.Center,
-        double previousWidth = 0,
-        double previousHeight = 0)
+        PanelExpandAnchor expandAnchor = PanelExpandAnchor.Center)
     {
         var previousPanel = _currentActivePanel;
         _currentActivePanel = targetPanel;
+        AnimHelper.CancelAndReset(ref _panelTransCts);
 
         if (!animateTransition || previousPanel is null || ReferenceEquals(previousPanel, targetPanel))
         {
-            foreach (UIElement p in new UIElement[] { ClockView, MediaView, WeatherView, CalendarView, ControlCenterView, NotificationView })
+            foreach (var p in new Control[] { ClockView, MediaView, WeatherView, CalendarView, ControlCenterView, NotificationView })
             {
                 bool isTarget = ReferenceEquals(p, targetPanel);
-                p.Opacity = 1.0;
-                p.Visibility = isTarget ? Visibility.Visible : Visibility.Collapsed;
-                var v = ElementCompositionPreview.GetElementVisual(p);
-                v.StopAnimation("Translation");
-                v.StopAnimation(nameof(Visual.Opacity));
-                v.StopAnimation(nameof(Visual.Scale));
-                v.Properties.InsertVector3("Translation", Vector3.Zero);
-                v.Scale = Vector3.One;
-                v.Opacity = isTarget ? 1f : 0f;
+                AnimHelper.EnsureTransforms(p, out var tt, out var st, out _);
+                tt.X = 0;
+                tt.Y = 0;
+                st.ScaleX = 1;
+                st.ScaleY = 1;
+                p.Opacity = isTarget ? 1 : 0;
+                p.IsVisible = isTarget;
             }
             return;
         }
+
+        _panelTransCts = new CancellationTokenSource();
+        var ct = _panelTransCts.Token;
 
         bool isAnchoredExpand = expandAnchor != PanelExpandAnchor.Center;
         bool isPageSwap = !isAnchoredExpand &&
@@ -1387,103 +1305,62 @@ public sealed partial class MainWindow : Window
                            ReferenceEquals(targetPanel, ControlCenterView) ||
                            ReferenceEquals(targetPanel, WeatherView));
 
-        float prevW = (float)(previousWidth > 1 ? previousWidth : _targetPillWidth);
-        float prevH = (float)(previousHeight > 1 ? previousHeight : _targetPillHeight);
+        double outOffset = isAnchoredExpand ? 0 : (isPageSwap ? (slideFromLeft ? 95 : -95) : (slideFromLeft ? 38 : -38));
+        double outScaleX = isAnchoredExpand ? 0.76 : (isPageSwap ? 0.56 : 0.94);
+        double outScaleY = isAnchoredExpand ? 0.80 : (isPageSwap ? 0.56 : 0.94);
 
-        float outOffset = isAnchoredExpand
-            ? 0f
-            : (isPageSwap
-                ? (slideFromLeft ? 95f : -95f)
-                : (slideFromLeft ? 38f : -38f));
-        Vector3 outTargetScale = isAnchoredExpand
-            ? new Vector3(0.76f, 0.80f, 1f)
-            : (isPageSwap
-                ? new Vector3(0.56f, 0.56f, 1f)
-                : new Vector3(0.94f, 0.94f, 1f));
+        double inStartOffset = isAnchoredExpand ? 0 : (isPageSwap ? (slideFromLeft ? -115 : 115) : (slideFromLeft ? -44 : 44));
+        double inStartScaleX = isAnchoredExpand ? 0.74 : (isPageSwap ? 0.50 : 0.94);
+        double inStartScaleY = isAnchoredExpand ? 0.80 : (isPageSwap ? 0.58 : 0.94);
 
-        var outVisual = ElementCompositionPreview.GetElementVisual(previousPanel);
-        float outCenterX = expandAnchor switch
+        _ = RunPanelSwapAsync(previousPanel, targetPanel, outOffset, outScaleX, outScaleY, inStartOffset, inStartScaleX, inStartScaleY, isPageSwap, ct);
+    }
+
+    private async Task RunPanelSwapAsync(
+        Control outgoing,
+        Control incoming,
+        double outOffset,
+        double outScaleX,
+        double outScaleY,
+        double inStartOffset,
+        double inStartScaleX,
+        double inStartScaleY,
+        bool isPageSwap,
+        CancellationToken ct)
+    {
+        AnimHelper.EnsureTransforms(outgoing, out var outTt, out var outSt, out _);
+        AnimHelper.EnsureTransforms(incoming, out var inTt, out var inSt, out _);
+
+        int outMs = isPageSwap ? 170 : 140;
+        var outTask = Task.WhenAll(
+            AnimHelper.RunPropertyAsync(outTt, TranslateTransform.XProperty, 0d, outOffset, outMs, AnimHelper.EaseOutCubic, ct),
+            AnimHelper.RunPropertyAsync(outSt, ScaleTransform.ScaleXProperty, 1d, outScaleX, outMs, AnimHelper.EaseOutCubic, ct),
+            AnimHelper.RunPropertyAsync(outSt, ScaleTransform.ScaleYProperty, 1d, outScaleY, outMs, AnimHelper.EaseOutCubic, ct),
+            AnimHelper.RunPropertyAsync(outgoing, OpacityProperty, 1d, 0d, 130, AnimHelper.EaseOutCubic, ct));
+
+        incoming.Opacity = 0;
+        inTt.X = inStartOffset;
+        inSt.ScaleX = inStartScaleX;
+        inSt.ScaleY = inStartScaleY;
+        incoming.IsVisible = true;
+
+        var spring = AnimHelper.CreateSpring(240, 22);
+        var inTask = Task.WhenAll(
+            AnimHelper.RunPropertyAsync(inTt, TranslateTransform.XProperty, inStartOffset, 0d, 260, spring, ct),
+            AnimHelper.RunPropertyAsync(inSt, ScaleTransform.ScaleXProperty, inStartScaleX, 1d, 260, spring, ct),
+            AnimHelper.RunPropertyAsync(inSt, ScaleTransform.ScaleYProperty, inStartScaleY, 1d, 260, spring, ct),
+            AnimHelper.RunPropertyAsync(incoming, OpacityProperty, 0d, 1d, 210, AnimHelper.EaseOutExpo, ct));
+
+        await Task.WhenAll(outTask, inTask);
+
+        if (!ct.IsCancellationRequested && !ReferenceEquals(_currentActivePanel, outgoing))
         {
-            PanelExpandAnchor.Left => 0f,
-            PanelExpandAnchor.Right => prevW,
-            _ => prevW / 2f
-        };
-        outVisual.CenterPoint = new Vector3(outCenterX, prevH / 2f, 0f);
-
-        var outEase = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f));
-        var outSlide = _compositor.CreateVector3KeyFrameAnimation();
-        outSlide.InsertKeyFrame(1f, new Vector3(outOffset, 0f, 0f), outEase);
-        outSlide.Duration = TimeSpan.FromMilliseconds(isPageSwap ? 190 : 160);
-
-        var outOpacity = _compositor.CreateScalarKeyFrameAnimation();
-        outOpacity.InsertKeyFrame(1f, 0f, outEase);
-        outOpacity.Duration = TimeSpan.FromMilliseconds(150);
-
-        var outScale = _compositor.CreateVector3KeyFrameAnimation();
-        outScale.InsertKeyFrame(1f, outTargetScale, outEase);
-        outScale.Duration = TimeSpan.FromMilliseconds(isPageSwap ? 190 : 160);
-
-        var outBatch = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
-        outVisual.StartAnimation("Translation", outSlide);
-        outVisual.StartAnimation(nameof(Visual.Opacity), outOpacity);
-        outVisual.StartAnimation(nameof(Visual.Scale), outScale);
-        outBatch.End();
-
-        outBatch.Completed += (_, _) =>
-        {
-            if (!ReferenceEquals(_currentActivePanel, previousPanel))
-            {
-                previousPanel.Visibility = Visibility.Collapsed;
-                outVisual.Properties.InsertVector3("Translation", Vector3.Zero);
-                outVisual.Scale = Vector3.One;
-            }
-        };
-
-        float inStartOffset = isAnchoredExpand
-            ? 0f
-            : (isPageSwap
-                ? (slideFromLeft ? -115f : 115f)
-                : (slideFromLeft ? -44f : 44f));
-        Vector3 inStartScale = isAnchoredExpand
-            ? new Vector3(0.74f, 0.80f, 1f)
-            : (isPageSwap
-                ? new Vector3(0.50f, 0.58f, 1f)
-                : new Vector3(0.94f, 0.94f, 1f));
-
-        targetPanel.Opacity = 1.0;
-        targetPanel.Visibility = Visibility.Visible;
-        var inVisual = ElementCompositionPreview.GetElementVisual(targetPanel);
-        float inCenterX = expandAnchor switch
-        {
-            PanelExpandAnchor.Left => 0f,
-            PanelExpandAnchor.Right => (float)_targetPillWidth,
-            _ => (float)(_targetPillWidth / 2.0)
-        };
-        inVisual.CenterPoint = new Vector3(inCenterX, (float)(_targetPillHeight / 2.0), 0f);
-        inVisual.StopAnimation("Translation");
-        inVisual.StopAnimation(nameof(Visual.Opacity));
-        inVisual.StopAnimation(nameof(Visual.Scale));
-        inVisual.Properties.InsertVector3("Translation", new Vector3(inStartOffset, 0f, 0f));
-        inVisual.Scale = inStartScale;
-        inVisual.Opacity = 0f;
-
-        var inSlideSpring = _compositor.CreateSpringVector3Animation();
-        inSlideSpring.FinalValue = Vector3.Zero;
-        inSlideSpring.DampingRatio = 0.76f;
-        inSlideSpring.Period = TimeSpan.FromMilliseconds(42);
-
-        var inScaleSpring = _compositor.CreateSpringVector3Animation();
-        inScaleSpring.FinalValue = Vector3.One;
-        inScaleSpring.DampingRatio = 0.76f;
-        inScaleSpring.Period = TimeSpan.FromMilliseconds(42);
-
-        var inOpacity = _compositor.CreateScalarKeyFrameAnimation();
-        inOpacity.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-        inOpacity.Duration = TimeSpan.FromMilliseconds(240);
-
-        inVisual.StartAnimation("Translation", inSlideSpring);
-        inVisual.StartAnimation(nameof(Visual.Scale), inScaleSpring);
-        inVisual.StartAnimation(nameof(Visual.Opacity), inOpacity);
+            outgoing.IsVisible = false;
+            outTt.X = 0;
+            outSt.ScaleX = 1;
+            outSt.ScaleY = 1;
+            outgoing.Opacity = 1;
+        }
     }
 
     private bool ShouldShowMediaOnPage0() =>
@@ -1509,7 +1386,7 @@ public sealed partial class MainWindow : Window
         _leftSatelliteTopOffsetDip = satTopOffset;
         _rightSatelliteTopOffsetDip = satTopOffset;
 
-        float sideOffsetX = (float)(_targetPillWidth / 2.0 + SatelliteGapDip + satSize / 2.0);
+        double sideOffsetX = _targetPillWidth / 2.0 + SatelliteGapDip + satSize / 2.0;
         if (animate &&
             (_leftSatelliteVisible || _rightSatelliteVisible) &&
             Math.Abs(_lastSatelliteSideOffsetX - sideOffsetX) > 4.0)
@@ -1528,15 +1405,15 @@ public sealed partial class MainWindow : Window
             string mediaTooltip = string.IsNullOrWhiteSpace(_currentMedia.SourceAppName)
                 ? "Voltar para mídia"
                 : $"Voltar para {_currentMedia.SourceAppName}";
-            ToolTipService.SetToolTip(LeftSatelliteButton, mediaTooltip);
+            ToolTip.SetTip(LeftSatelliteButton, mediaTooltip);
 
             bool appearing = !_leftSatelliteVisible;
             bool emergingFromCard = isPageSwap && nextPageIdx > prevPageIdx;
             int delayMs = revealDelayMs;
             _leftSatelliteVisible = true;
-            LeftSatelliteContainer.Visibility = Visibility.Visible;
+            LeftSatelliteContainer.IsVisible = true;
             LeftSatelliteButton.IsHitTestVisible = true;
-            float targetY = (float)(topBase + _leftSatelliteTopOffsetDip);
+            double targetY = topBase + _leftSatelliteTopOffsetDip;
 
             int blurSeq = ++_leftSatelliteBlurSeq;
             if (!animate)
@@ -1549,7 +1426,7 @@ public sealed partial class MainWindow : Window
                 _ = EnableSatelliteBlurAfterDelayAsync(isLeft: true, blurSeq, delayMs + 125);
             }
 
-            AnimateSatelliteIn(LeftSatelliteContainer, _leftSatelliteVisual, -sideOffsetX, targetY, appearing || emergingFromCard, animate, fromCardMorph: emergingFromCard, delayMs: delayMs);
+            AnimateSatelliteIn(LeftSatelliteContainer, ref _leftSatAnimCts, -sideOffsetX, targetY, appearing || emergingFromCard, animate, fromCardMorph: emergingFromCard, delayMs: delayMs);
         }
         else if (_leftSatelliteVisible || !animate)
         {
@@ -1558,22 +1435,22 @@ public sealed partial class MainWindow : Window
             ++_leftSatelliteBlurSeq;
             _isLeftSatelliteBlurReady = false;
             LeftSatelliteButton.IsHitTestVisible = false;
-            AnimateSatelliteOut(LeftSatelliteContainer, _leftSatelliteVisual, () => !_leftSatelliteVisible, -sideOffsetX, animate, intoCardMorph: meltingIntoCard);
+            AnimateSatelliteOut(LeftSatelliteContainer, ref _leftSatAnimCts, () => !_leftSatelliteVisible, -sideOffsetX, animate, intoCardMorph: meltingIntoCard);
         }
 
         if (showRight)
         {
-            RightSatelliteControlIcon.Visibility = Visibility.Visible;
-            RightSatelliteActiveDot.Visibility = _voiceRecorderService.IsRecording ? Visibility.Visible : Visibility.Collapsed;
-            ToolTipService.SetToolTip(RightSatelliteButton, "Central de controles");
+            RightSatelliteControlIcon.IsVisible = true;
+            RightSatelliteActiveDot.IsVisible = _voiceRecorderService.IsRecording;
+            ToolTip.SetTip(RightSatelliteButton, "Central de controles");
 
             bool appearing = !_rightSatelliteVisible;
             bool emergingFromCard = isPageSwap && nextPageIdx < prevPageIdx;
             int delayMs = revealDelayMs;
             _rightSatelliteVisible = true;
-            RightSatelliteContainer.Visibility = Visibility.Visible;
+            RightSatelliteContainer.IsVisible = true;
             RightSatelliteButton.IsHitTestVisible = true;
-            float targetY = (float)(topBase + _rightSatelliteTopOffsetDip);
+            double targetY = topBase + _rightSatelliteTopOffsetDip;
 
             int blurSeq = ++_rightSatelliteBlurSeq;
             if (!animate)
@@ -1586,7 +1463,7 @@ public sealed partial class MainWindow : Window
                 _ = EnableSatelliteBlurAfterDelayAsync(isLeft: false, blurSeq, delayMs + 125);
             }
 
-            AnimateSatelliteIn(RightSatelliteContainer, _rightSatelliteVisual, sideOffsetX, targetY, appearing || emergingFromCard, animate, fromCardMorph: emergingFromCard, delayMs: delayMs);
+            AnimateSatelliteIn(RightSatelliteContainer, ref _rightSatAnimCts, sideOffsetX, targetY, appearing || emergingFromCard, animate, fromCardMorph: emergingFromCard, delayMs: delayMs);
         }
         else if (_rightSatelliteVisible || !animate)
         {
@@ -1595,7 +1472,7 @@ public sealed partial class MainWindow : Window
             ++_rightSatelliteBlurSeq;
             _isRightSatelliteBlurReady = false;
             RightSatelliteButton.IsHitTestVisible = false;
-            AnimateSatelliteOut(RightSatelliteContainer, _rightSatelliteVisual, () => !_rightSatelliteVisible, sideOffsetX, animate, intoCardMorph: meltingIntoCard);
+            AnimateSatelliteOut(RightSatelliteContainer, ref _rightSatAnimCts, () => !_rightSatelliteVisible, sideOffsetX, animate, intoCardMorph: meltingIntoCard);
         }
 
         SyncBlurOverlay();
@@ -1626,23 +1503,20 @@ public sealed partial class MainWindow : Window
         _currentSatelliteSizeDip = sizeDip;
         double radius = sizeDip / 2.0;
         var corner = new CornerRadius(radius);
-        var center = new Vector3((float)radius, (float)radius, 0f);
 
         LeftSatelliteContainer.Width = sizeDip;
         LeftSatelliteContainer.Height = sizeDip;
+        LeftSatelliteContainer.CornerRadius = corner;
         LeftSatelliteButton.Width = sizeDip;
         LeftSatelliteButton.Height = sizeDip;
         LeftSatelliteButton.CornerRadius = corner;
-        _leftSatelliteVisual.CenterPoint = center;
-        _leftSatelliteShadowRig.Update(sizeDip, sizeDip, radius);
 
         RightSatelliteContainer.Width = sizeDip;
         RightSatelliteContainer.Height = sizeDip;
+        RightSatelliteContainer.CornerRadius = corner;
         RightSatelliteButton.Width = sizeDip;
         RightSatelliteButton.Height = sizeDip;
         RightSatelliteButton.CornerRadius = corner;
-        _rightSatelliteVisual.CenterPoint = center;
-        _rightSatelliteShadowRig.Update(sizeDip, sizeDip, radius);
 
         double iconPx = Math.Clamp(Math.Round(sizeDip * 0.42), 14.0, 19.0);
         RightSatelliteControlIcon.Width = iconPx;
@@ -1652,8 +1526,6 @@ public sealed partial class MainWindow : Window
         LeftSatelliteDiscIcon.FontSize = appIconPx;
         LeftSatelliteAppIcon.Width = appIconPx;
         LeftSatelliteAppIcon.Height = appIconPx;
-        double discHalf = (appIconPx + 6.0) / 2.0;
-        _leftDiscVisual.CenterPoint = new Vector3((float)discHalf, (float)discHalf, 0f);
     }
 
     private async Task EnableSatelliteBlurAfterDelayAsync(bool isLeft, int seq, int delayMs)
@@ -1702,199 +1574,187 @@ public sealed partial class MainWindow : Window
 
         return _settingsService.Current.AnimationStyle switch
         {
-            IslandAnimationStyle.SmoothSlide => 205,
-            IslandAnimationStyle.ElasticZoom => 220,
-            _ => 310
+            IslandAnimationStyle.SmoothSlide => 180,
+            IslandAnimationStyle.ElasticZoom => 200,
+            _ => 260
         };
     }
 
-    private void AnimateSatelliteIn(UIElement element, Visual visual, float targetX, float targetY, bool appearing, bool animate, bool fromCardMorph, int delayMs = 0)
+    private void AnimateSatelliteIn(
+        Control element,
+        ref CancellationTokenSource? cts,
+        double targetX,
+        double targetY,
+        bool appearing,
+        bool animate,
+        bool fromCardMorph,
+        int delayMs = 0)
     {
-        element.Visibility = Visibility.Visible;
+        AnimHelper.CancelAndReset(ref cts);
+        element.IsVisible = true;
+        AnimHelper.EnsureTransforms(element, out var tt, out var st, out _);
 
         if (!animate)
         {
-            visual.StopAnimation("Translation");
-            visual.StopAnimation(nameof(Visual.Scale));
-            visual.StopAnimation(nameof(Visual.Opacity));
-            visual.Properties.InsertVector3("Translation", new Vector3(targetX, targetY, 0f));
-            visual.Scale = Vector3.One;
-            visual.Opacity = 1f;
+            tt.X = targetX;
+            tt.Y = targetY;
+            st.ScaleX = 1;
+            st.ScaleY = 1;
+            element.Opacity = 1;
             return;
         }
+
+        cts = new CancellationTokenSource();
+        var ct = cts.Token;
+
+        double startX = tt.X;
+        double startY = tt.Y;
+        double startScale = st.ScaleX;
+        double startOpacity = element.Opacity;
 
         if (appearing)
         {
             if (fromCardMorph)
             {
-                float cardSideX = targetX > 0 ? 72f : -72f;
-                visual.Properties.InsertVector3("Translation", new Vector3(cardSideX, targetY + 14f, 0f));
-                visual.Scale = new Vector3(1.58f, 1.58f, 1f);
-                visual.Opacity = 0.15f;
+                startX = targetX > 0 ? 72 : -72;
+                startY = targetY + 14;
+                startScale = 1.5;
+                startOpacity = 0.15;
             }
             else
             {
-                visual.Properties.InsertVector3("Translation", new Vector3(targetX, targetY, 0f));
-                visual.Scale = new Vector3(0.08f, 0.08f, 1f);
-                visual.Opacity = 0f;
+                startX = targetX;
+                startY = targetY;
+                startScale = 0.2;
+                startOpacity = 0;
             }
+            tt.X = startX;
+            tt.Y = startY;
+            st.ScaleX = startScale;
+            st.ScaleY = startScale;
+            element.Opacity = startOpacity;
         }
 
-        var delay = TimeSpan.FromMilliseconds(delayMs);
-
-        var transSpring = _compositor.CreateSpringVector3Animation();
-        transSpring.DelayTime = delay;
-        transSpring.FinalValue = new Vector3(targetX, targetY, 0f);
-        transSpring.DampingRatio = 0.72f;
-        transSpring.Period = TimeSpan.FromMilliseconds(42);
-
-        var scaleSpring = _compositor.CreateSpringVector3Animation();
-        scaleSpring.DelayTime = delay;
-        scaleSpring.FinalValue = Vector3.One;
-        scaleSpring.DampingRatio = fromCardMorph ? 0.72f : 0.70f;
-        scaleSpring.Period = TimeSpan.FromMilliseconds(fromCardMorph ? 42 : 40);
-
-        var opacityAnim = _compositor.CreateScalarKeyFrameAnimation();
-        opacityAnim.DelayTime = delay;
-        if (appearing)
-        {
-            opacityAnim.InsertKeyFrame(0f, 0f);
-        }
-        opacityAnim.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.18f, 1f), new Vector2(0.35f, 1f)));
-        opacityAnim.Duration = TimeSpan.FromMilliseconds(fromCardMorph ? 200 : 170);
-
-        visual.StartAnimation("Translation", transSpring);
-        visual.StartAnimation(nameof(Visual.Scale), scaleSpring);
-        visual.StartAnimation(nameof(Visual.Opacity), opacityAnim);
+        var spring = AnimHelper.CreateSpring(230, 21);
+        _ = AnimHelper.RunPropertyAsync(tt, TranslateTransform.XProperty, startX, targetX, 260, spring, ct, delayMs);
+        _ = AnimHelper.RunPropertyAsync(tt, TranslateTransform.YProperty, startY, targetY, 260, spring, ct, delayMs);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleXProperty, startScale, 1d, 260, spring, ct, delayMs);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, startScale, 1d, 260, spring, ct, delayMs);
+        _ = AnimHelper.RunPropertyAsync(element, OpacityProperty, startOpacity, 1d, 180, AnimHelper.EaseOutExpo, ct, delayMs);
     }
 
-    private void AnimateSatelliteOut(UIElement element, Visual visual, Func<bool> isStillHidden, float sideX, bool animate, bool intoCardMorph)
+    private void AnimateSatelliteOut(
+        Control element,
+        ref CancellationTokenSource? cts,
+        Func<bool> isStillHidden,
+        double sideX,
+        bool animate,
+        bool intoCardMorph)
     {
+        AnimHelper.CancelAndReset(ref cts);
+        AnimHelper.EnsureTransforms(element, out var tt, out var st, out _);
+
         double topBase = GetActiveIslandTopOffsetDip();
         double satTopOffset = ReferenceEquals(element, LeftSatelliteContainer)
             ? _leftSatelliteTopOffsetDip
             : _rightSatelliteTopOffsetDip;
 
-        float targetX = intoCardMorph
-            ? (sideX > 0 ? 54f : -54f)
-            : sideX;
-        float targetY = intoCardMorph
-            ? (float)(topBase + 18.0)
-            : (float)(topBase + satTopOffset);
-        Vector3 targetScale = intoCardMorph
-            ? new Vector3(1.55f, 1.55f, 1f)
-            : new Vector3(0.08f, 0.08f, 1f);
+        double targetX = intoCardMorph ? (sideX > 0 ? 54 : -54) : sideX;
+        double targetY = intoCardMorph ? (topBase + 18) : (topBase + satTopOffset);
+        double targetScale = intoCardMorph ? 1.45 : 0.15;
 
         if (!animate)
         {
-            visual.StopAnimation("Translation");
-            visual.StopAnimation(nameof(Visual.Scale));
-            visual.StopAnimation(nameof(Visual.Opacity));
-            visual.Properties.InsertVector3("Translation", new Vector3(targetX, targetY, 0f));
-            visual.Scale = targetScale;
-            visual.Opacity = 0f;
-            element.Visibility = Visibility.Collapsed;
+            tt.X = targetX;
+            tt.Y = targetY;
+            st.ScaleX = targetScale;
+            st.ScaleY = targetScale;
+            element.Opacity = 0;
+            element.IsVisible = false;
             return;
         }
 
-        var easeOut = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f));
+        cts = new CancellationTokenSource();
+        var ct = cts.Token;
+        _ = RunSatelliteOutAsync(element, tt, st, targetX, targetY, targetScale, intoCardMorph, isStillHidden, ct);
+    }
 
-        var scaleAnim = _compositor.CreateVector3KeyFrameAnimation();
-        scaleAnim.InsertKeyFrame(1f, targetScale, easeOut);
-        scaleAnim.Duration = TimeSpan.FromMilliseconds(intoCardMorph ? 200 : 185);
-
-        var opacityAnim = _compositor.CreateScalarKeyFrameAnimation();
-        opacityAnim.InsertKeyFrame(1f, 0f, easeOut);
-        opacityAnim.Duration = TimeSpan.FromMilliseconds(intoCardMorph ? 160 : 165);
-
-        var batch = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+    private static async Task RunSatelliteOutAsync(
+        Control element,
+        TranslateTransform tt,
+        ScaleTransform st,
+        double targetX,
+        double targetY,
+        double targetScale,
+        bool intoCardMorph,
+        Func<bool> isStillHidden,
+        CancellationToken ct)
+    {
+        int ms = intoCardMorph ? 185 : 165;
+        var tasks = new List<Task>
+        {
+            AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleXProperty, st.ScaleX, targetScale, ms, AnimHelper.EaseOutCubic, ct),
+            AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, st.ScaleY, targetScale, ms, AnimHelper.EaseOutCubic, ct),
+            AnimHelper.RunPropertyAsync(element, OpacityProperty, element.Opacity, 0d, 150, AnimHelper.EaseOutCubic, ct)
+        };
         if (intoCardMorph)
         {
-            var transAnim = _compositor.CreateVector3KeyFrameAnimation();
-            transAnim.InsertKeyFrame(1f, new Vector3(targetX, targetY, 0f), easeOut);
-            transAnim.Duration = TimeSpan.FromMilliseconds(200);
-            visual.StartAnimation("Translation", transAnim);
+            tasks.Add(AnimHelper.RunPropertyAsync(tt, TranslateTransform.XProperty, tt.X, targetX, ms, AnimHelper.EaseOutCubic, ct));
+            tasks.Add(AnimHelper.RunPropertyAsync(tt, TranslateTransform.YProperty, tt.Y, targetY, ms, AnimHelper.EaseOutCubic, ct));
         }
-        visual.StartAnimation(nameof(Visual.Scale), scaleAnim);
-        visual.StartAnimation(nameof(Visual.Opacity), opacityAnim);
-        batch.End();
 
-        batch.Completed += (_, _) =>
+        await Task.WhenAll(tasks);
+        if (!ct.IsCancellationRequested && isStillHidden())
         {
-            if (isStillHidden())
-            {
-                element.Visibility = Visibility.Collapsed;
-            }
-        };
+            element.IsVisible = false;
+        }
     }
 
     private void UpdateDiscSpinState()
     {
         bool shouldSpin = _currentMode == IslandDisplayMode.ControlCenter &&
-                          ShouldShowMediaOnPage0() &&
                           _currentMedia.IsPlaying &&
-                          LeftSatelliteAppIcon.Visibility != Visibility.Visible;
+                          LeftSatelliteDiscIcon.IsVisible;
 
         if (shouldSpin && !_isDiscSpinning)
         {
             _isDiscSpinning = true;
-            var linear = _compositor.CreateLinearEasingFunction();
-            var spin = _compositor.CreateScalarKeyFrameAnimation();
-            spin.InsertKeyFrame(0f, 0f, linear);
-            spin.InsertKeyFrame(1f, 360f, linear);
-            spin.Duration = TimeSpan.FromSeconds(4.5);
-            spin.IterationBehavior = AnimationIterationBehavior.Forever;
-            _leftDiscVisual.StartAnimation(nameof(Visual.RotationAngleInDegrees), spin);
+            AnimHelper.CancelAndReset(ref _discSpinCts);
+            _discSpinCts = new CancellationTokenSource();
+            var ct = _discSpinCts.Token;
+            AnimHelper.EnsureTransforms(LeftSatelliteDiscIcon, out _, out _, out var rt);
+            _ = RunDiscSpinLoopAsync(rt, ct);
         }
         else if (!shouldSpin && _isDiscSpinning)
         {
             _isDiscSpinning = false;
-            _leftDiscVisual.StopAnimation(nameof(Visual.RotationAngleInDegrees));
-            _leftDiscVisual.RotationAngleInDegrees = 0f;
+            AnimHelper.CancelAndReset(ref _discSpinCts);
+            AnimHelper.EnsureTransforms(LeftSatelliteDiscIcon, out _, out _, out var rt);
+            rt.Angle = 0;
+        }
+    }
+
+    private static async Task RunDiscSpinLoopAsync(RotateTransform rt, CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            await AnimHelper.RunPropertyAsync(rt, RotateTransform.AngleProperty, 0d, 360d, 4500, AnimHelper.Linear, ct);
         }
     }
 
     private void AnimatePillDimensions(double targetWidth, double targetHeight)
     {
         ++_islandAnimSeq;
-        double startW = IslandPill.ActualWidth > 1 ? IslandPill.ActualWidth : (double.IsNaN(IslandPill.Width) ? targetWidth : IslandPill.Width);
-        double startH = IslandPill.ActualHeight > 1 ? IslandPill.ActualHeight : (double.IsNaN(IslandPill.Height) ? targetHeight : IslandPill.Height);
-        _pillStoryboard?.Stop();
-        IslandPill.Width = startW;
-        IslandPill.Height = startH;
+        AnimHelper.CancelAndReset(ref _pillDimAnimCts);
+        _pillDimAnimCts = new CancellationTokenSource();
+        var ct = _pillDimAnimCts.Token;
 
-        _pillContentVisual.StopAnimation(nameof(Visual.Opacity));
-        _pillContentVisual.Opacity = 1f;
+        double startW = IslandPill.Bounds.Width > 1 ? IslandPill.Bounds.Width : (double.IsNaN(IslandPill.Width) ? targetWidth : IslandPill.Width);
+        double startH = IslandPill.Bounds.Height > 1 ? IslandPill.Bounds.Height : (double.IsNaN(IslandPill.Height) ? targetHeight : IslandPill.Height);
 
-        var ease = new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 5 };
-        var duration = new Duration(TimeSpan.FromMilliseconds(340));
-
-        var widthAnim = new DoubleAnimation
-        {
-            From = startW,
-            To = targetWidth,
-            Duration = duration,
-            EasingFunction = ease,
-            EnableDependentAnimation = true
-        };
-        var heightAnim = new DoubleAnimation
-        {
-            From = startH,
-            To = targetHeight,
-            Duration = duration,
-            EasingFunction = ease,
-            EnableDependentAnimation = true
-        };
-
-        var sb = new Storyboard();
-        Storyboard.SetTarget(widthAnim, IslandPill);
-        Storyboard.SetTargetProperty(widthAnim, "Width");
-        Storyboard.SetTarget(heightAnim, IslandPill);
-        Storyboard.SetTargetProperty(heightAnim, "Height");
-        sb.Children.Add(widthAnim);
-        sb.Children.Add(heightAnim);
-        _pillStoryboard = sb;
-        sb.Begin();
+        PillContentHost.Opacity = 1;
+        _ = AnimHelper.RunPropertyAsync(IslandPill, WidthProperty, startW, targetWidth, 300, AnimHelper.EaseOutExpo, ct);
+        _ = AnimHelper.RunPropertyAsync(IslandPill, HeightProperty, startH, targetHeight, 300, AnimHelper.EaseOutExpo, ct);
     }
 
     private void PlayPillMorphBounce(PanelExpandAnchor expandAnchor = PanelExpandAnchor.Center)
@@ -1904,72 +1764,56 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        _pillVisual.Scale = expandAnchor == PanelExpandAnchor.Center
-            ? new Vector3(0.965f, 0.965f, 1f)
-            : new Vector3(0.90f, 0.90f, 1f);
-        var scaleSpring = _compositor.CreateSpringVector3Animation();
-        scaleSpring.FinalValue = Vector3.One;
-        scaleSpring.DampingRatio = 0.72f;
-        scaleSpring.Period = TimeSpan.FromMilliseconds(42);
-        _pillVisual.StartAnimation(nameof(Visual.Scale), scaleSpring);
+        AnimHelper.EnsureTransforms(IslandPillContainer, out _, out var st, out _);
+        var ct = (_pillDimAnimCts ??= new CancellationTokenSource()).Token;
+        double startScale = expandAnchor == PanelExpandAnchor.Center ? 0.965 : 0.92;
+        var spring = AnimHelper.CreateSpring(250, 22);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleXProperty, startScale, 1d, 260, spring, ct);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, startScale, 1d, 260, spring, ct);
     }
 
     private void AnimateShow()
     {
         int seq = ++_islandAnimSeq;
-        _pillStoryboard?.Stop();
+        AnimHelper.CancelAndReset(ref _pillAnimCts);
+        AnimHelper.CancelAndReset(ref _pillDimAnimCts);
+        _pillAnimCts = new CancellationTokenSource();
+        var ct = _pillAnimCts.Token;
+
         _isMainBlurSuspended = true;
         SyncBlurOverlay();
 
-        IslandPillContainer.Visibility = Visibility.Visible;
-        IslandPillContainer.Opacity = 1.0;
+        IslandPillContainer.IsVisible = true;
+        IslandPillContainer.Opacity = 1;
 
-        _pillVisual.StopAnimation("Translation");
-        _pillVisual.StopAnimation(nameof(Visual.Scale));
-        _pillVisual.StopAnimation(nameof(Visual.Opacity));
-        _pillContentVisual.StopAnimation(nameof(Visual.Opacity));
-        _pillContentVisual.StopAnimation(nameof(Visual.Scale));
+        AnimHelper.EnsureTransforms(IslandPillContainer, out var pillTt, out var pillSt, out _);
+        AnimHelper.EnsureTransforms(PillContentHost, out _, out var contentSt, out _);
 
-        double topOffset = GetActiveIslandTopOffsetDip();
-        bool isNotch = _settingsService.Current.AppearanceStyle == IslandAppearanceStyle.Notch;
+        double topOffset = Math.Round(GetActiveIslandTopOffsetDip());
         IslandAnimationStyle animStyle = _settingsService.Current.AnimationStyle;
 
         if (animStyle == IslandAnimationStyle.SmoothSlide)
         {
             IslandPill.Width = _targetPillWidth;
             IslandPill.Height = _targetPillHeight;
-            UpdatePillCenterPoint(_targetPillWidth);
 
-            _pillVisual.CenterPoint = new Vector3((float)(_targetPillWidth / 2.0), isNotch ? 0f : (float)(_targetPillHeight / 2.0), 0f);
-            _pillVisual.Properties.InsertVector3("Translation", new Vector3(0f, -(float)(_targetPillHeight + 28.0), 0f));
-            _pillVisual.Scale = new Vector3(0.96f, 0.96f, 1f);
-            _pillVisual.Opacity = 0f;
+            pillTt.X = 0;
+            pillTt.Y = -(_targetPillHeight + 28.0);
+            pillSt.ScaleX = 0.96;
+            pillSt.ScaleY = 0.96;
+            IslandPillContainer.Opacity = 0;
 
-            _pillContentVisual.CenterPoint = new Vector3((float)(_targetPillWidth / 2.0), (float)(_targetPillHeight / 2.0), 0f);
-            _pillContentVisual.Scale = new Vector3(0.96f, 0.96f, 1f);
-            _pillContentVisual.Opacity = 0f;
+            contentSt.ScaleX = 0.96;
+            contentSt.ScaleY = 0.96;
+            PillContentHost.Opacity = 0;
 
-            var slideSpring = _compositor.CreateSpringVector3Animation();
-            slideSpring.FinalValue = new Vector3(0f, (float)topOffset, 0f);
-            slideSpring.DampingRatio = 0.78f;
-            slideSpring.Period = TimeSpan.FromMilliseconds(46);
+            var spring = AnimHelper.CreateSpring(240, 22);
+            _ = AnimHelper.RunPropertyAsync(pillTt, TranslateTransform.YProperty, pillTt.Y, topOffset, 280, spring, ct);
+            _ = AnimHelper.RunPropertyAsync(pillSt, ScaleTransform.ScaleXProperty, 0.96d, 1d, 260, spring, ct);
+            _ = AnimHelper.RunPropertyAsync(pillSt, ScaleTransform.ScaleYProperty, 0.96d, 1d, 260, spring, ct);
+            _ = AnimHelper.RunPropertyAsync(IslandPillContainer, OpacityProperty, 0d, 1d, 200, AnimHelper.EaseOutExpo, ct);
 
-            var scaleSpring = _compositor.CreateSpringVector3Animation();
-            scaleSpring.FinalValue = Vector3.One;
-            scaleSpring.DampingRatio = 0.82f;
-            scaleSpring.Period = TimeSpan.FromMilliseconds(42);
-
-            var pillOpacity = _compositor.CreateScalarKeyFrameAnimation();
-            pillOpacity.InsertKeyFrame(0f, 0f);
-            pillOpacity.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-            pillOpacity.Duration = TimeSpan.FromMilliseconds(210);
-
-            _pillVisual.StartAnimation("Translation", slideSpring);
-            _pillVisual.StartAnimation(nameof(Visual.Scale), scaleSpring);
-            _pillVisual.StartAnimation(nameof(Visual.Opacity), pillOpacity);
-            AnimateShowContent(opacityDelayMs: 65, opacityDurationMs: 185, scaleDelayMs: 55, dampingRatio: 0.80f);
-            _pillShadowRig.FadeIn(delayMs: 70, durationMs: 200);
-
+            AnimateShowContent(opacityDelayMs: 55, opacityDurationMs: 185, scaleDelayMs: 45, ct: ct);
             _ = ResumeMainBlurAfterDelayAsync(seq, 170);
             _ = ScheduleShowSettledAsync(seq, 240);
             return;
@@ -1980,288 +1824,153 @@ public sealed partial class MainWindow : Window
             IslandPill.Width = _targetPillWidth;
             IslandPill.Height = _targetPillHeight;
 
-            _pillVisual.CenterPoint = new Vector3((float)(_targetPillWidth / 2.0), isNotch ? 0f : (float)(_targetPillHeight / 2.0), 0f);
-            _pillVisual.Properties.InsertVector3("Translation", new Vector3(0f, (float)topOffset, 0f));
-            _pillVisual.Scale = new Vector3(0.56f, 0.56f, 1f);
-            _pillVisual.Opacity = 0f;
+            pillTt.X = 0;
+            pillTt.Y = topOffset;
+            pillSt.ScaleX = 0.56;
+            pillSt.ScaleY = 0.56;
+            IslandPillContainer.Opacity = 0;
 
-            _pillContentVisual.CenterPoint = new Vector3((float)(_targetPillWidth / 2.0), (float)(_targetPillHeight / 2.0), 0f);
-            _pillContentVisual.Scale = new Vector3(0.88f, 0.88f, 1f);
-            _pillContentVisual.Opacity = 0f;
+            contentSt.ScaleX = 0.88;
+            contentSt.ScaleY = 0.88;
+            PillContentHost.Opacity = 0;
 
-            var zoomSpring = _compositor.CreateSpringVector3Animation();
-            zoomSpring.FinalValue = Vector3.One;
-            zoomSpring.DampingRatio = 0.68f;
-            zoomSpring.Period = TimeSpan.FromMilliseconds(42);
+            var spring = AnimHelper.CreateSpring(260, 20);
+            _ = AnimHelper.RunPropertyAsync(pillSt, ScaleTransform.ScaleXProperty, 0.56d, 1d, 280, spring, ct);
+            _ = AnimHelper.RunPropertyAsync(pillSt, ScaleTransform.ScaleYProperty, 0.56d, 1d, 280, spring, ct);
+            _ = AnimHelper.RunPropertyAsync(IslandPillContainer, OpacityProperty, 0d, 1d, 185, AnimHelper.EaseOutExpo, ct);
 
-            var pillOpacity = _compositor.CreateScalarKeyFrameAnimation();
-            pillOpacity.InsertKeyFrame(0f, 0f);
-            pillOpacity.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-            pillOpacity.Duration = TimeSpan.FromMilliseconds(185);
-
-            _pillVisual.StartAnimation(nameof(Visual.Scale), zoomSpring);
-            _pillVisual.StartAnimation(nameof(Visual.Opacity), pillOpacity);
-            AnimateShowContent(opacityDelayMs: 75, opacityDurationMs: 180, scaleDelayMs: 65, dampingRatio: 0.74f);
-            _pillShadowRig.FadeIn(delayMs: 75, durationMs: 200);
-
+            AnimateShowContent(opacityDelayMs: 65, opacityDurationMs: 180, scaleDelayMs: 55, ct: ct);
             _ = ResumeMainBlurAfterDelayAsync(seq, 175);
             _ = ScheduleShowSettledAsync(seq, 240);
             return;
         }
 
+        // OrbDrop
         IslandPill.Width = 44;
         IslandPill.Height = 44;
+        pillTt.X = 0;
+        pillTt.Y = -48;
+        pillSt.ScaleX = 0.72;
+        pillSt.ScaleY = 0.72;
+        IslandPillContainer.Opacity = 0;
 
-        _pillVisual.CenterPoint = new Vector3(22f, 22f, 0f);
-        _pillVisual.Properties.InsertVector3("Translation", new Vector3(0f, -48f, 0f));
-        _pillVisual.Scale = new Vector3(0.72f, 0.72f, 1f);
-        _pillVisual.Opacity = 0f;
+        contentSt.ScaleX = 0.90;
+        contentSt.ScaleY = 0.90;
+        PillContentHost.Opacity = 0;
 
-        _pillContentVisual.CenterPoint = new Vector3((float)(_targetPillWidth / 2.0), (float)(_targetPillHeight / 2.0), 0f);
-        _pillContentVisual.Scale = new Vector3(0.90f, 0.90f, 1f);
-        _pillContentVisual.Opacity = 0f;
-
-        // Phase 1 (0..135ms): Orb descends smoothly from top edge to resting Y
-        var orbDropSpring = _compositor.CreateSpringVector3Animation();
-        orbDropSpring.FinalValue = new Vector3(0f, (float)topOffset, 0f);
-        orbDropSpring.DampingRatio = 0.72f;
-        orbDropSpring.Period = TimeSpan.FromMilliseconds(38);
-
-        var orbScaleSpring = _compositor.CreateSpringVector3Animation();
-        orbScaleSpring.FinalValue = Vector3.One;
-        orbScaleSpring.DampingRatio = 0.76f;
-        orbScaleSpring.Period = TimeSpan.FromMilliseconds(38);
-
-        var orbOpacityAnim = _compositor.CreateScalarKeyFrameAnimation();
-        orbOpacityAnim.InsertKeyFrame(0f, 0f);
-        orbOpacityAnim.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-        orbOpacityAnim.Duration = TimeSpan.FromMilliseconds(120);
-
-        _pillVisual.StartAnimation("Translation", orbDropSpring);
-        _pillVisual.StartAnimation(nameof(Visual.Scale), orbScaleSpring);
-        _pillVisual.StartAnimation(nameof(Visual.Opacity), orbOpacityAnim);
+        var orbSpring = AnimHelper.CreateSpring(260, 22);
+        _ = AnimHelper.RunPropertyAsync(pillTt, TranslateTransform.YProperty, -48d, topOffset, 260, orbSpring, ct);
+        _ = AnimHelper.RunPropertyAsync(pillSt, ScaleTransform.ScaleXProperty, 0.72d, 1d, 260, orbSpring, ct);
+        _ = AnimHelper.RunPropertyAsync(pillSt, ScaleTransform.ScaleYProperty, 0.72d, 1d, 260, orbSpring, ct);
+        _ = AnimHelper.RunPropertyAsync(IslandPillContainer, OpacityProperty, 0d, 1d, 120, AnimHelper.EaseOutExpo, ct);
 
         _ = ResumeMainBlurAfterDelayAsync(seq, 135);
 
-        // Phase 2 (starts at 125ms): Orb expands smoothly inside-out into full pill / notch
-        var expandEase = new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 5 };
-        var expandBegin = TimeSpan.FromMilliseconds(125);
-        int durationMs = _targetPillHeight > 200 ? 370 : 320;
-
-        var widthAnim = new DoubleAnimation
-        {
-            From = 44,
-            To = _targetPillWidth,
-            BeginTime = expandBegin,
-            Duration = new Duration(TimeSpan.FromMilliseconds(durationMs)),
-            EasingFunction = expandEase,
-            EnableDependentAnimation = true
-        };
-        var heightAnim = new DoubleAnimation
-        {
-            From = 44,
-            To = _targetPillHeight,
-            BeginTime = expandBegin,
-            Duration = new Duration(TimeSpan.FromMilliseconds(durationMs)),
-            EasingFunction = expandEase,
-            EnableDependentAnimation = true
-        };
-
-        var sb = new Storyboard();
-        Storyboard.SetTarget(widthAnim, IslandPill);
-        Storyboard.SetTargetProperty(widthAnim, "Width");
-        Storyboard.SetTarget(heightAnim, IslandPill);
-        Storyboard.SetTargetProperty(heightAnim, "Height");
-        _pillStoryboard = sb;
-        sb.Children.Add(widthAnim);
-        sb.Children.Add(heightAnim);
-        sb.Begin();
-
-        // Fade content in smoothly right as the pill opens
-        AnimateShowContent(opacityDelayMs: 155, opacityDurationMs: 210, scaleDelayMs: 150, dampingRatio: 0.75f);
-        _pillShadowRig.FadeIn(delayMs: 160, durationMs: 220);
-
-        sb.Completed += (_, _) =>
-        {
-            if (seq == _islandAnimSeq && _currentMode != IslandDisplayMode.Hidden && !_isClosing)
-            {
-                UpdatePillCenterPoint(_targetPillWidth);
-                if (_currentMode == IslandDisplayMode.Media)
-                {
-                    UpdateTitleMarquee(forceRestart: true);
-                }
-            }
-        };
+        int durationMs = _targetPillHeight > 200 ? 340 : 300;
+        _ = RunOrbExpandAsync(seq, durationMs, ct);
+        AnimateShowContent(opacityDelayMs: 145, opacityDurationMs: 200, scaleDelayMs: 140, ct: ct);
     }
 
-    private void AnimateShowContent(int opacityDelayMs, int opacityDurationMs, int scaleDelayMs, float dampingRatio)
+    private async Task RunOrbExpandAsync(int seq, int durationMs, CancellationToken ct)
     {
-        var contentOpacity = _compositor.CreateScalarKeyFrameAnimation();
-        contentOpacity.DelayTime = TimeSpan.FromMilliseconds(opacityDelayMs);
-        contentOpacity.InsertKeyFrame(0f, 0f);
-        contentOpacity.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-        contentOpacity.Duration = TimeSpan.FromMilliseconds(opacityDurationMs);
+        await Task.WhenAll(
+            AnimHelper.RunPropertyAsync(IslandPill, WidthProperty, 44d, _targetPillWidth, durationMs, AnimHelper.EaseOutExpo, ct, delayMs: 115),
+            AnimHelper.RunPropertyAsync(IslandPill, HeightProperty, 44d, _targetPillHeight, durationMs, AnimHelper.EaseOutExpo, ct, delayMs: 115));
 
-        var contentScale = _compositor.CreateSpringVector3Animation();
-        contentScale.DelayTime = TimeSpan.FromMilliseconds(scaleDelayMs);
-        contentScale.FinalValue = Vector3.One;
-        contentScale.DampingRatio = dampingRatio;
-        contentScale.Period = TimeSpan.FromMilliseconds(42);
+        if (!ct.IsCancellationRequested && seq == _islandAnimSeq && _currentMode != IslandDisplayMode.Hidden && !_isClosing)
+        {
+            if (_currentMode == IslandDisplayMode.Media)
+            {
+                UpdateTitleMarquee(forceRestart: true);
+            }
+        }
+    }
 
-        _pillContentVisual.StartAnimation(nameof(Visual.Opacity), contentOpacity);
-        _pillContentVisual.StartAnimation(nameof(Visual.Scale), contentScale);
+    private void AnimateShowContent(int opacityDelayMs, int opacityDurationMs, int scaleDelayMs, CancellationToken ct)
+    {
+        AnimHelper.EnsureTransforms(PillContentHost, out _, out var st, out _);
+        var spring = AnimHelper.CreateSpring(240, 22);
+        _ = AnimHelper.RunPropertyAsync(PillContentHost, OpacityProperty, 0d, 1d, opacityDurationMs, AnimHelper.EaseOutExpo, ct, opacityDelayMs);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleXProperty, st.ScaleX, 1d, 240, spring, ct, scaleDelayMs);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, st.ScaleY, 1d, 240, spring, ct, scaleDelayMs);
     }
 
     private void AnimateHide()
     {
         int seq = ++_islandAnimSeq;
-        double startW = IslandPill.ActualWidth > 1 ? IslandPill.ActualWidth : _targetPillWidth;
-        double startH = IslandPill.ActualHeight > 1 ? IslandPill.ActualHeight : _targetPillHeight;
-        _pillStoryboard?.Stop();
+        AnimHelper.CancelAndReset(ref _pillAnimCts);
+        AnimHelper.CancelAndReset(ref _pillDimAnimCts);
+        _pillAnimCts = new CancellationTokenSource();
+        var ct = _pillAnimCts.Token;
+
+        double startW = IslandPill.Bounds.Width > 1 ? IslandPill.Bounds.Width : _targetPillWidth;
+        double startH = IslandPill.Bounds.Height > 1 ? IslandPill.Bounds.Height : _targetPillHeight;
         IslandPill.Width = startW;
         IslandPill.Height = startH;
 
-        _pillVisual.StopAnimation("Translation");
-        _pillVisual.StopAnimation(nameof(Visual.Scale));
-        _pillVisual.StopAnimation(nameof(Visual.Opacity));
-        _pillVisual.Scale = Vector3.One;
-
+        AnimHelper.EnsureTransforms(IslandPillContainer, out var pillTt, out var pillSt, out _);
         IslandAnimationStyle animStyle = _settingsService.Current.AnimationStyle;
-        bool isNotch = _settingsService.Current.AppearanceStyle == IslandAppearanceStyle.Notch;
 
+        _isMainBlurSuspended = true;
+        SyncBlurOverlay();
+
+        _ = RunHideAsync(seq, animStyle, startH, pillTt, pillSt, ct);
+    }
+
+    private async Task RunHideAsync(
+        int seq,
+        IslandAnimationStyle animStyle,
+        double startH,
+        TranslateTransform pillTt,
+        ScaleTransform pillSt,
+        CancellationToken ct)
+    {
         if (animStyle == IslandAnimationStyle.SmoothSlide)
         {
-            _pillContentVisual.StopAnimation(nameof(Visual.Opacity));
-            var contentFade = _compositor.CreateScalarKeyFrameAnimation();
-            contentFade.InsertKeyFrame(1f, 0f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f)));
-            contentFade.Duration = TimeSpan.FromMilliseconds(110);
-            _pillContentVisual.StartAnimation(nameof(Visual.Opacity), contentFade);
-
-            var slideOut = _compositor.CreateVector3KeyFrameAnimation();
-            slideOut.InsertKeyFrame(1f, new Vector3(0f, -(float)(startH + 28.0), 0f), _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.85f, 0.9f)));
-            slideOut.Duration = TimeSpan.FromMilliseconds(220);
-
-            var fadeOut = _compositor.CreateScalarKeyFrameAnimation();
-            fadeOut.DelayTime = TimeSpan.FromMilliseconds(45);
-            fadeOut.InsertKeyFrame(1f, 0f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(1f, 1f)));
-            fadeOut.Duration = TimeSpan.FromMilliseconds(175);
-
-            var slideBatch = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
-            _pillVisual.StartAnimation("Translation", slideOut);
-            _pillVisual.StartAnimation(nameof(Visual.Opacity), fadeOut);
-            slideBatch.End();
-            _isMainBlurSuspended = true;
-            _pillShadowRig.FadeOut(durationMs: 90);
-            SyncBlurOverlay();
-
-            slideBatch.Completed += (_, _) => FinalizeHideAfterBatch(seq);
+            await Task.WhenAll(
+                AnimHelper.RunPropertyAsync(PillContentHost, OpacityProperty, PillContentHost.Opacity, 0d, 100, AnimHelper.EaseOutCubic, ct),
+                AnimHelper.RunPropertyAsync(pillTt, TranslateTransform.YProperty, pillTt.Y, -(startH + 28.0), 210, AnimHelper.EaseInOutCubic, ct),
+                AnimHelper.RunPropertyAsync(IslandPillContainer, OpacityProperty, IslandPillContainer.Opacity, 0d, 170, AnimHelper.EaseOutCubic, ct, delayMs: 40));
+            FinalizeHideAfterBatch(seq);
             return;
         }
 
         if (animStyle == IslandAnimationStyle.ElasticZoom)
         {
-            _pillVisual.CenterPoint = new Vector3((float)(startW / 2.0), isNotch ? 0f : (float)(startH / 2.0), 0f);
-            _pillContentVisual.StopAnimation(nameof(Visual.Opacity));
-            var contentFade = _compositor.CreateScalarKeyFrameAnimation();
-            contentFade.InsertKeyFrame(1f, 0f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f)));
-            contentFade.Duration = TimeSpan.FromMilliseconds(95);
-            _pillContentVisual.StartAnimation(nameof(Visual.Opacity), contentFade);
-
-            var easeOut = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f));
-            var zoomOut = _compositor.CreateVector3KeyFrameAnimation();
-            zoomOut.InsertKeyFrame(1f, new Vector3(0.56f, 0.56f, 1f), easeOut);
-            zoomOut.Duration = TimeSpan.FromMilliseconds(210);
-
-            var fadeOut = _compositor.CreateScalarKeyFrameAnimation();
-            fadeOut.DelayTime = TimeSpan.FromMilliseconds(35);
-            fadeOut.InsertKeyFrame(1f, 0f, easeOut);
-            fadeOut.Duration = TimeSpan.FromMilliseconds(175);
-
-            var zoomBatch = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
-            _pillVisual.StartAnimation(nameof(Visual.Scale), zoomOut);
-            _pillVisual.StartAnimation(nameof(Visual.Opacity), fadeOut);
-            zoomBatch.End();
-            _isMainBlurSuspended = true;
-            _pillShadowRig.FadeOut(durationMs: 85);
-            SyncBlurOverlay();
-
-            zoomBatch.Completed += (_, _) => FinalizeHideAfterBatch(seq);
+            await Task.WhenAll(
+                AnimHelper.RunPropertyAsync(PillContentHost, OpacityProperty, PillContentHost.Opacity, 0d, 90, AnimHelper.EaseOutCubic, ct),
+                AnimHelper.RunPropertyAsync(pillSt, ScaleTransform.ScaleXProperty, pillSt.ScaleX, 0.56d, 190, AnimHelper.EaseInOutCubic, ct),
+                AnimHelper.RunPropertyAsync(pillSt, ScaleTransform.ScaleYProperty, pillSt.ScaleY, 0.56d, 190, AnimHelper.EaseInOutCubic, ct),
+                AnimHelper.RunPropertyAsync(IslandPillContainer, OpacityProperty, IslandPillContainer.Opacity, 0d, 155, AnimHelper.EaseOutCubic, ct, delayMs: 35));
+            FinalizeHideAfterBatch(seq);
             return;
         }
 
-        // Fade inner content out cleanly (0..85ms) before width shrinks into the text
-        _pillContentVisual.StopAnimation(nameof(Visual.Opacity));
-        var contentFadeOut = _compositor.CreateScalarKeyFrameAnimation();
-        contentFadeOut.InsertKeyFrame(1f, 0f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f)));
-        contentFadeOut.Duration = TimeSpan.FromMilliseconds(85);
-        _pillContentVisual.StartAnimation(nameof(Visual.Opacity), contentFadeOut);
+        // OrbDrop hide
+        bool isLarge = startH > 140;
+        int contractMs = isLarge ? 260 : 220;
+        await Task.WhenAll(
+            AnimHelper.RunPropertyAsync(PillContentHost, OpacityProperty, PillContentHost.Opacity, 0d, 85, AnimHelper.EaseOutCubic, ct),
+            AnimHelper.RunPropertyAsync(IslandPill, WidthProperty, IslandPill.Width, 38d, contractMs, AnimHelper.EaseInOutQuad, ct),
+            AnimHelper.RunPropertyAsync(IslandPill, HeightProperty, IslandPill.Height, 38d, contractMs, AnimHelper.EaseInOutQuad, ct),
+            AnimHelper.RunPropertyAsync(pillTt, TranslateTransform.YProperty, pillTt.Y, -56d, 200, AnimHelper.EaseInOutCubic, ct, delayMs: contractMs - 110),
+            AnimHelper.RunPropertyAsync(IslandPillContainer, OpacityProperty, IslandPillContainer.Opacity, 0d, 155, AnimHelper.EaseOutCubic, ct, delayMs: contractMs - 75));
 
-        // Smooth, even contraction from live rendered size into a 36x36 droplet
-        int contractMs = _targetPillHeight > 200 ? 330 : 285;
-        var contractEase = new QuadraticEase { EasingMode = EasingMode.EaseInOut };
-        var widthAnim = new DoubleAnimation
-        {
-            From = startW,
-            To = 36,
-            Duration = new Duration(TimeSpan.FromMilliseconds(contractMs)),
-            EasingFunction = contractEase,
-            EnableDependentAnimation = true
-        };
-        var heightAnim = new DoubleAnimation
-        {
-            From = startH,
-            To = 36,
-            Duration = new Duration(TimeSpan.FromMilliseconds(contractMs)),
-            EasingFunction = contractEase,
-            EnableDependentAnimation = true
-        };
-
-        var sb = new Storyboard();
-        Storyboard.SetTarget(widthAnim, IslandPill);
-        Storyboard.SetTargetProperty(widthAnim, "Width");
-        Storyboard.SetTarget(heightAnim, IslandPill);
-        Storyboard.SetTargetProperty(heightAnim, "Height");
-        _pillStoryboard = sb;
-        sb.Children.Add(widthAnim);
-        sb.Children.Add(heightAnim);
-        sb.Begin();
-
-        // Overlap upward glide as the pill nears the 36x36 droplet shape (continuous motion, zero stall)
-        var easeAscend = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.35f, 0f), new Vector2(0.85f, 0.9f));
-        int ascendDelayMs = _targetPillHeight > 200 ? 185 : 155;
-
-        var ascendAnim = _compositor.CreateVector3KeyFrameAnimation();
-        ascendAnim.DelayTime = TimeSpan.FromMilliseconds(ascendDelayMs);
-        ascendAnim.InsertKeyFrame(1f, new Vector3(0f, -54f, 0f), easeAscend);
-        ascendAnim.Duration = TimeSpan.FromMilliseconds(220);
-
-        var fadeOutAnim = _compositor.CreateScalarKeyFrameAnimation();
-        fadeOutAnim.DelayTime = TimeSpan.FromMilliseconds(ascendDelayMs + 45);
-        fadeOutAnim.InsertKeyFrame(1f, 0f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(1f, 1f)));
-        fadeOutAnim.Duration = TimeSpan.FromMilliseconds(175);
-
-        var batch = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
-        _pillVisual.StartAnimation("Translation", ascendAnim);
-        _pillVisual.StartAnimation(nameof(Visual.Opacity), fadeOutAnim);
-        batch.End();
-        _isMainBlurSuspended = true;
-        _pillShadowRig.FadeOut(durationMs: 85);
-        SyncBlurOverlay();
-
-        batch.Completed += (_, _) => FinalizeHideAfterBatch(seq);
+        FinalizeHideAfterBatch(seq);
     }
 
     private void FinalizeHideAfterBatch(int seq)
     {
         if (seq == _islandAnimSeq && _currentMode == IslandDisplayMode.Hidden && !_isClosing)
         {
-            _pillStoryboard?.Stop();
-            IslandPillContainer.Visibility = Visibility.Collapsed;
+            IslandPillContainer.IsVisible = false;
             IslandPill.Width = _targetPillWidth;
             IslandPill.Height = _targetPillHeight;
-            _pillVisual.Properties.InsertVector3("Translation", new Vector3(0f, (float)HiddenOffsetY, 0f));
-            _pillVisual.Scale = Vector3.One;
-            _pillContentVisual.Opacity = 1f;
+            AnimHelper.EnsureTransforms(IslandPillContainer, out var pillTt, out var pillSt, out _);
+            pillTt.Y = HiddenOffsetY;
+            pillSt.ScaleX = 1;
+            pillSt.ScaleY = 1;
+            PillContentHost.Opacity = 1;
             _isMainBlurSuspended = false;
             SyncBlurOverlay();
         }
@@ -2282,7 +1991,6 @@ public sealed partial class MainWindow : Window
         await Task.Delay(delayMs);
         if (!_isClosing && seq == _islandAnimSeq && _currentMode != IslandDisplayMode.Hidden)
         {
-            UpdatePillCenterPoint(_targetPillWidth);
             if (_currentMode == IslandDisplayMode.Media)
             {
                 UpdateTitleMarquee(forceRestart: true);
@@ -2293,19 +2001,16 @@ public sealed partial class MainWindow : Window
 
     private void UpdateIslandVerticalOffset(bool animate)
     {
-        double topOffset = GetActiveIslandTopOffsetDip();
+        double topOffset = Math.Round(GetActiveIslandTopOffsetDip());
+        AnimHelper.EnsureTransforms(IslandPillContainer, out var pillTt, out _, out _);
         if (animate)
         {
-            var translationSpring = _compositor.CreateSpringVector3Animation();
-            translationSpring.FinalValue = new Vector3(0f, (float)topOffset, 0f);
-            translationSpring.DampingRatio = 0.74f;
-            translationSpring.Period = TimeSpan.FromMilliseconds(44);
-            _pillVisual.StartAnimation("Translation", translationSpring);
+            var cts = new CancellationTokenSource();
+            _ = AnimHelper.RunPropertyAsync(pillTt, TranslateTransform.YProperty, pillTt.Y, topOffset, 240, AnimHelper.CreateSpring(240, 22), cts.Token);
         }
         else
         {
-            _pillVisual.StopAnimation("Translation");
-            _pillVisual.Properties.InsertVector3("Translation", new Vector3(0f, (float)topOffset, 0f));
+            pillTt.Y = topOffset;
         }
 
         SyncBlurOverlay();
@@ -2315,198 +2020,87 @@ public sealed partial class MainWindow : Window
     private void AnimateTopEventShow()
     {
         int seq = ++_topEventAnimSeq;
-        _topEventStoryboard?.Stop();
+        AnimHelper.CancelAndReset(ref _topEventAnimCts);
+        AnimHelper.CancelAndReset(ref _topEventDimCts);
+        _topEventAnimCts = new CancellationTokenSource();
+        var ct = _topEventAnimCts.Token;
 
-        TopEventContainer.Visibility = Visibility.Visible;
-        TopEventContainer.Opacity = 1.0;
-        TopEventPill.Visibility = Visibility.Visible;
-        TopEventPill.Opacity = 1.0;
+        TopEventContainer.IsVisible = true;
+        TopEventContainer.Opacity = 0;
+        TopEventPill.IsVisible = true;
+        TopEventPill.Opacity = 1;
         TopEventPill.IsHitTestVisible = true;
         TopEventPill.Width = 42;
         TopEventPill.Height = 42;
 
-        _topEventPillVisual.StopAnimation("Translation");
-        _topEventPillVisual.StopAnimation(nameof(Visual.Scale));
-        _topEventPillVisual.StopAnimation(nameof(Visual.Opacity));
-        _systemEventViewVisual.StopAnimation(nameof(Visual.Opacity));
-        _systemEventViewVisual.StopAnimation(nameof(Visual.Scale));
+        AnimHelper.EnsureTransforms(TopEventContainer, out var teTt, out var teSt, out _);
+        AnimHelper.EnsureTransforms(SystemEventView, out _, out var svSt, out _);
 
-        _topEventPillVisual.CenterPoint = new Vector3(21f, 21f, 0f);
-        _topEventPillVisual.Properties.InsertVector3("Translation", new Vector3(0f, -46f, 0f));
-        _topEventPillVisual.Scale = new Vector3(0.72f, 0.72f, 1f);
-        _topEventPillVisual.Opacity = 0f;
+        teTt.Y = -46;
+        teSt.ScaleX = 0.72;
+        teSt.ScaleY = 0.72;
+        svSt.ScaleX = 0.88;
+        svSt.ScaleY = 0.88;
+        SystemEventView.Opacity = 0;
 
-        _systemEventViewVisual.CenterPoint = new Vector3((float)(SystemEventPillWidth / 2.0), (float)(SystemEventPillHeight / 2.0), 0f);
-        _systemEventViewVisual.Scale = new Vector3(0.88f, 0.88f, 1f);
-        _systemEventViewVisual.Opacity = 0f;
+        double targetY = Math.Round(GetTopEventPillYDip());
+        var spring = AnimHelper.CreateSpring(250, 22);
+        _ = AnimHelper.RunPropertyAsync(teTt, TranslateTransform.YProperty, -46d, targetY, 260, spring, ct);
+        _ = AnimHelper.RunPropertyAsync(teSt, ScaleTransform.ScaleXProperty, 0.72d, 1d, 260, spring, ct);
+        _ = AnimHelper.RunPropertyAsync(teSt, ScaleTransform.ScaleYProperty, 0.72d, 1d, 260, spring, ct);
+        _ = AnimHelper.RunPropertyAsync(TopEventContainer, OpacityProperty, 0d, 1d, 120, AnimHelper.EaseOutExpo, ct);
 
-        // Phase 1 (0..145ms): Glowing orb descends smoothly from top edge to resting Y
-        double targetY = GetTopEventPillYDip();
-        var orbDropSpring = _compositor.CreateSpringVector3Animation();
-        orbDropSpring.FinalValue = new Vector3(0f, (float)targetY, 0f);
-        orbDropSpring.DampingRatio = 0.72f;
-        orbDropSpring.Period = TimeSpan.FromMilliseconds(36);
-
-        var orbScaleSpring = _compositor.CreateSpringVector3Animation();
-        orbScaleSpring.FinalValue = Vector3.One;
-        orbScaleSpring.DampingRatio = 0.76f;
-        orbScaleSpring.Period = TimeSpan.FromMilliseconds(36);
-
-        var orbOpacityAnim = _compositor.CreateScalarKeyFrameAnimation();
-        orbOpacityAnim.InsertKeyFrame(0f, 0f);
-        orbOpacityAnim.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-        orbOpacityAnim.Duration = TimeSpan.FromMilliseconds(120);
-
-        _topEventPillVisual.StartAnimation("Translation", orbDropSpring);
-        _topEventPillVisual.StartAnimation(nameof(Visual.Scale), orbScaleSpring);
-        _topEventPillVisual.StartAnimation(nameof(Visual.Opacity), orbOpacityAnim);
         _isTopEventBlurSuspended = true;
         SyncBlurOverlay();
         _ = ResumeTopEventBlurAfterOrbDropAsync(seq);
 
-        // Phase 2 (starts at 130ms): Orb expands fluidly inside-out into the full pill
-        var expandEase = new ExponentialEase { EasingMode = EasingMode.EaseOut, Exponent = 5 };
-        var expandBegin = TimeSpan.FromMilliseconds(130);
-
-        var widthAnim = new DoubleAnimation
-        {
-            From = 42,
-            To = SystemEventPillWidth,
-            BeginTime = expandBegin,
-            Duration = new Duration(TimeSpan.FromMilliseconds(330)),
-            EasingFunction = expandEase,
-            EnableDependentAnimation = true
-        };
-        var heightAnim = new DoubleAnimation
-        {
-            From = 42,
-            To = SystemEventPillHeight,
-            BeginTime = expandBegin,
-            Duration = new Duration(TimeSpan.FromMilliseconds(290)),
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-            EnableDependentAnimation = true
-        };
-
-        var sb = new Storyboard();
-        Storyboard.SetTarget(widthAnim, TopEventPill);
-        Storyboard.SetTargetProperty(widthAnim, "Width");
-        Storyboard.SetTarget(heightAnim, TopEventPill);
-        Storyboard.SetTargetProperty(heightAnim, "Height");
-        sb.Children.Add(widthAnim);
-        sb.Children.Add(heightAnim);
-        _topEventStoryboard = sb;
-        sb.Begin();
-
-        // Fade content in fluidly as the pill opens outward
-        var contentOpacity = _compositor.CreateScalarKeyFrameAnimation();
-        contentOpacity.DelayTime = TimeSpan.FromMilliseconds(160);
-        contentOpacity.InsertKeyFrame(0f, 0f);
-        contentOpacity.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-        contentOpacity.Duration = TimeSpan.FromMilliseconds(200);
-
-        var contentScale = _compositor.CreateSpringVector3Animation();
-        contentScale.DelayTime = TimeSpan.FromMilliseconds(155);
-        contentScale.FinalValue = Vector3.One;
-        contentScale.DampingRatio = 0.74f;
-        contentScale.Period = TimeSpan.FromMilliseconds(42);
-
-        _systemEventViewVisual.StartAnimation(nameof(Visual.Opacity), contentOpacity);
-        _systemEventViewVisual.StartAnimation(nameof(Visual.Scale), contentScale);
-        _topEventShadowRig.FadeIn(delayMs: 160, durationMs: 210);
-
-        sb.Completed += (_, _) =>
-        {
-            if (seq == _topEventAnimSeq && _isTopEventVisible)
-            {
-                _topEventPillVisual.CenterPoint = new Vector3((float)(SystemEventPillWidth / 2.0), (float)(SystemEventPillHeight / 2.0), 0f);
-            }
-        };
+        _ = AnimHelper.RunPropertyAsync(TopEventPill, WidthProperty, 42d, SystemEventPillWidth, 310, AnimHelper.EaseOutExpo, ct, delayMs: 120);
+        _ = AnimHelper.RunPropertyAsync(TopEventPill, HeightProperty, 42d, SystemEventPillHeight, 280, AnimHelper.EaseOutCubic, ct, delayMs: 120);
+        _ = AnimHelper.RunPropertyAsync(SystemEventView, OpacityProperty, 0d, 1d, 190, AnimHelper.EaseOutExpo, ct, delayMs: 150);
+        _ = AnimHelper.RunPropertyAsync(svSt, ScaleTransform.ScaleXProperty, 0.88d, 1d, 240, spring, ct, delayMs: 145);
+        _ = AnimHelper.RunPropertyAsync(svSt, ScaleTransform.ScaleYProperty, 0.88d, 1d, 240, spring, ct, delayMs: 145);
     }
 
     private void AnimateTopEventHide()
     {
         int seq = ++_topEventAnimSeq;
-        double startW = TopEventPill.ActualWidth > 1 ? TopEventPill.ActualWidth : SystemEventPillWidth;
-        double startH = TopEventPill.ActualHeight > 1 ? TopEventPill.ActualHeight : SystemEventPillHeight;
-        _topEventStoryboard?.Stop();
+        AnimHelper.CancelAndReset(ref _topEventAnimCts);
+        AnimHelper.CancelAndReset(ref _topEventDimCts);
+        _topEventAnimCts = new CancellationTokenSource();
+        var ct = _topEventAnimCts.Token;
+
+        double startW = TopEventPill.Bounds.Width > 1 ? TopEventPill.Bounds.Width : SystemEventPillWidth;
+        double startH = TopEventPill.Bounds.Height > 1 ? TopEventPill.Bounds.Height : SystemEventPillHeight;
         TopEventPill.Width = startW;
         TopEventPill.Height = startH;
-
         TopEventPill.IsHitTestVisible = false;
-        _topEventPillVisual.StopAnimation("Translation");
-        _topEventPillVisual.StopAnimation(nameof(Visual.Scale));
-        _topEventPillVisual.StopAnimation(nameof(Visual.Opacity));
-        _topEventPillVisual.Scale = Vector3.One;
 
-        // Fade inner content out cleanly (0..85ms) before contracting
-        _systemEventViewVisual.StopAnimation(nameof(Visual.Opacity));
-        var contentFadeOut = _compositor.CreateScalarKeyFrameAnimation();
-        contentFadeOut.InsertKeyFrame(1f, 0f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f)));
-        contentFadeOut.Duration = TimeSpan.FromMilliseconds(85);
-        _systemEventViewVisual.StartAnimation(nameof(Visual.Opacity), contentFadeOut);
-
-        // Smooth, even contraction from live rendered size into a 36x36 droplet
-        var contractEase = new QuadraticEase { EasingMode = EasingMode.EaseInOut };
-        var widthAnim = new DoubleAnimation
-        {
-            From = startW,
-            To = 36,
-            Duration = new Duration(TimeSpan.FromMilliseconds(285)),
-            EasingFunction = contractEase,
-            EnableDependentAnimation = true
-        };
-        var heightAnim = new DoubleAnimation
-        {
-            From = startH,
-            To = 36,
-            Duration = new Duration(TimeSpan.FromMilliseconds(285)),
-            EasingFunction = contractEase,
-            EnableDependentAnimation = true
-        };
-
-        var sb = new Storyboard();
-        Storyboard.SetTarget(widthAnim, TopEventPill);
-        Storyboard.SetTargetProperty(widthAnim, "Width");
-        Storyboard.SetTarget(heightAnim, TopEventPill);
-        Storyboard.SetTargetProperty(heightAnim, "Height");
-        _topEventStoryboard = sb;
-        sb.Children.Add(widthAnim);
-        sb.Children.Add(heightAnim);
-        sb.Begin();
-
-        // Smooth overlapping upward glide as it nears the 36x36 droplet
-        var easeAscend = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.35f, 0f), new Vector2(0.85f, 0.9f));
-        var ascendAnim = _compositor.CreateVector3KeyFrameAnimation();
-        ascendAnim.DelayTime = TimeSpan.FromMilliseconds(155);
-        ascendAnim.InsertKeyFrame(1f, new Vector3(0f, -54f, 0f), easeAscend);
-        ascendAnim.Duration = TimeSpan.FromMilliseconds(220);
-
-        var fadeOutAnim = _compositor.CreateScalarKeyFrameAnimation();
-        fadeOutAnim.DelayTime = TimeSpan.FromMilliseconds(200);
-        fadeOutAnim.InsertKeyFrame(1f, 0f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(1f, 1f)));
-        fadeOutAnim.Duration = TimeSpan.FromMilliseconds(175);
-
-        var batch = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
-        _topEventPillVisual.StartAnimation("Translation", ascendAnim);
-        _topEventPillVisual.StartAnimation(nameof(Visual.Opacity), fadeOutAnim);
-        batch.End();
         _isTopEventBlurSuspended = true;
-        _topEventShadowRig.FadeOut(durationMs: 85);
         SyncBlurOverlay();
 
-        batch.Completed += (_, _) =>
+        _ = RunTopEventHideAsync(seq, ct);
+    }
+
+    private async Task RunTopEventHideAsync(int seq, CancellationToken ct)
+    {
+        AnimHelper.EnsureTransforms(TopEventContainer, out var teTt, out _, out _);
+
+        await Task.WhenAll(
+            AnimHelper.RunPropertyAsync(SystemEventView, OpacityProperty, SystemEventView.Opacity, 0d, 85, AnimHelper.EaseOutCubic, ct),
+            AnimHelper.RunPropertyAsync(TopEventPill, WidthProperty, TopEventPill.Width, 36d, 255, AnimHelper.EaseInOutQuad, ct),
+            AnimHelper.RunPropertyAsync(TopEventPill, HeightProperty, TopEventPill.Height, 36d, 255, AnimHelper.EaseInOutQuad, ct),
+            AnimHelper.RunPropertyAsync(teTt, TranslateTransform.YProperty, teTt.Y, -54d, 200, AnimHelper.EaseInOutCubic, ct, delayMs: 140),
+            AnimHelper.RunPropertyAsync(TopEventContainer, OpacityProperty, TopEventContainer.Opacity, 0d, 160, AnimHelper.EaseOutCubic, ct, delayMs: 180));
+
+        if (!ct.IsCancellationRequested && seq == _topEventAnimSeq && !_isTopEventVisible && !_isClosing)
         {
-            if (seq == _topEventAnimSeq && !_isTopEventVisible && !_isClosing)
-            {
-                _topEventStoryboard?.Stop();
-                _topEventPillVisual.Properties.InsertVector3("Translation", new Vector3(0f, (float)HiddenOffsetY, 0f));
-                TopEventPill.Width = SystemEventPillWidth;
-                TopEventPill.Height = SystemEventPillHeight;
-                TopEventContainer.Visibility = Visibility.Collapsed;
-                _isTopEventBlurSuspended = false;
-                SyncBlurOverlay();
-            }
-        };
+            teTt.Y = HiddenOffsetY;
+            TopEventPill.Width = SystemEventPillWidth;
+            TopEventPill.Height = SystemEventPillHeight;
+            TopEventContainer.IsVisible = false;
+            _isTopEventBlurSuspended = false;
+            SyncBlurOverlay();
+        }
     }
 
     private async Task ResumeTopEventBlurAfterOrbDropAsync(int seq)
@@ -2521,33 +2115,20 @@ public sealed partial class MainWindow : Window
 
     private void UpdateTopEventPosition(bool animate)
     {
-        double targetY = GetTopEventPillYDip();
+        double targetY = Math.Round(GetTopEventPillYDip());
+        AnimHelper.EnsureTransforms(TopEventContainer, out var teTt, out _, out _);
         if (animate)
         {
-            var translationSpring = _compositor.CreateSpringVector3Animation();
-            translationSpring.FinalValue = new Vector3(0f, (float)targetY, 0f);
-            translationSpring.DampingRatio = 0.74f;
-            translationSpring.Period = TimeSpan.FromMilliseconds(42);
-            _topEventPillVisual.StartAnimation("Translation", translationSpring);
+            AnimHelper.CancelAndReset(ref _topEventDimCts);
+            _topEventDimCts = new CancellationTokenSource();
+            _ = AnimHelper.RunPropertyAsync(teTt, TranslateTransform.YProperty, teTt.Y, targetY, 240, AnimHelper.CreateSpring(240, 22), _topEventDimCts.Token);
         }
         else
         {
-            _topEventPillVisual.StopAnimation("Translation");
-            _topEventPillVisual.Properties.InsertVector3("Translation", new Vector3(0f, (float)targetY, 0f));
+            teTt.Y = targetY;
         }
 
         SyncBlurOverlay();
-    }
-
-    private void UpdatePillCenterPoint(double width, PanelExpandAnchor anchor = PanelExpandAnchor.Center)
-    {
-        float x = anchor switch
-        {
-            PanelExpandAnchor.Left => 0f,
-            PanelExpandAnchor.Right => (float)width,
-            _ => (float)(width / 2.0)
-        };
-        _pillVisual.CenterPoint = new Vector3(x, 0f, 0f);
     }
 
     private void ApplyPillCornerRadius(double bottomRadius)
@@ -2561,30 +2142,23 @@ public sealed partial class MainWindow : Window
             ? (isNotch ? new Thickness(1, 0, 1, 1) : new Thickness(1))
             : new Thickness(0);
 
-        double w = IslandPill.ActualWidth > 1 ? IslandPill.ActualWidth : _targetPillWidth;
-        double h = IslandPill.ActualHeight > 1 ? IslandPill.ActualHeight : _targetPillHeight;
-        _pillShadowRig.Update(w, h, bottomRadius, isNotch);
         SyncBlurOverlay();
     }
 
-    private void OnIslandPillSizeChanged(object sender, SizeChangedEventArgs e)
+    private void OnIslandPillSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        bool isNotch = _settingsService.Current.AppearanceStyle == IslandAppearanceStyle.Notch;
-        _pillShadowRig.Update(e.NewSize.Width, e.NewSize.Height, _currentCornerRadius, isNotch);
         SyncBlurOverlay();
     }
 
-    private void OnTopEventPillSizeChanged(object sender, SizeChangedEventArgs e)
+    private void OnTopEventPillSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        double radius = Math.Min(e.NewSize.Width, e.NewSize.Height) / 2.0;
-        _topEventShadowRig.Update(e.NewSize.Width, e.NewSize.Height, radius);
         SyncBlurOverlay();
     }
 
     private void ApplyAppearanceSettings(bool animatePosition)
     {
         var s = _settingsService.Current;
-        _blurOverlay.SetBlurIntensity(s.BlurIntensityPercent);
+        _blurOverlay?.SetBlurIntensity(s.BlurIntensityPercent);
 
         byte alpha = (byte)Math.Round(Math.Clamp(s.OpacityPercent, 20.0, 100.0) * 2.55);
         var bgBrush = new SolidColorBrush(Color.FromArgb(alpha, 9, 9, 12));
@@ -2615,7 +2189,6 @@ public sealed partial class MainWindow : Window
                 _currentCornerRadius = nextRadius;
                 IslandPill.Width = nextW;
                 IslandPill.Height = nextH;
-                UpdatePillCenterPoint(nextW);
                 UpdateSatellites(_currentMode, _currentMode, animate: false);
             }
         }
@@ -2642,10 +2215,9 @@ public sealed partial class MainWindow : Window
         byte glassAlpha = (byte)Math.Round(Math.Clamp(s.OpacityPercent, 20.0, 100.0) * 2.55);
         Color effectiveAccent = ResolveEffectiveAccentColor();
         bool useMediaThemeEverywhere = s.UseMediaThemeForAccent && _mediaPalette is not null && _currentMode != IslandDisplayMode.Hidden;
-        bool isMediaClosing = _currentMode == IslandDisplayMode.Hidden && MediaView.Visibility == Visibility.Visible;
+        bool isMediaClosing = _currentMode == IslandDisplayMode.Hidden && MediaView.IsVisible;
         bool isMediaAdaptive = (_currentMode == IslandDisplayMode.Media || isMediaClosing || useMediaThemeEverywhere) && _mediaPalette is not null;
 
-        // Live desktop blur applies to all non-adaptive modes (Clock, Timer, Weather, Notification, and uncolored Media)
         SyncBlurOverlay();
 
         if (isMediaAdaptive && _mediaPalette is { } pal)
@@ -2656,11 +2228,14 @@ public sealed partial class MainWindow : Window
 
             var gradient = new LinearGradientBrush
             {
-                StartPoint = new Windows.Foundation.Point(0, 0),
-                EndPoint = new Windows.Foundation.Point(1, 1)
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops =
+                {
+                    new GradientStop(topTint, 0.0),
+                    new GradientStop(bottomTint, 1.0)
+                }
             };
-            gradient.GradientStops.Add(new GradientStop { Color = topTint, Offset = 0.0 });
-            gradient.GradientStops.Add(new GradientStop { Color = bottomTint, Offset = 1.0 });
             IslandPill.Background = gradient;
             LeftSatelliteButton.Background = gradient;
             RightSatelliteButton.Background = gradient;
@@ -2708,8 +2283,8 @@ public sealed partial class MainWindow : Window
             MediaProgressFill.Background = accentBrush;
             MediaProgressThumb.Background = accentBrush;
 
-            PlayPauseButton.ClearValue(Control.BackgroundProperty);
-            CompactPlayPauseButton.ClearValue(Control.BackgroundProperty);
+            PlayPauseButton.ClearValue(BackgroundProperty);
+            CompactPlayPauseButton.ClearValue(BackgroundProperty);
             EqBar1.Background = DefaultEqBar1Brush;
             EqBar2.Background = DefaultEqBar2Brush;
             EqBar3.Background = DefaultEqBar3Brush;
@@ -2769,7 +2344,7 @@ public sealed partial class MainWindow : Window
             "SliderThumbBackgroundPressed"
         })
         {
-            if (ControlCenterView.Resources.TryGetValue(key, out object? obj) && obj is SolidColorBrush brush)
+            if (ControlCenterView.Resources.TryGetResource(key, ActualThemeVariant, out object? obj) && obj is SolidColorBrush brush)
             {
                 brush.Color = accent;
             }
@@ -2811,7 +2386,6 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // Multicolor (padrão)
         CtrlIcon1.Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0x38, 0xBD, 0xF8));
         CtrlIcon2.Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0x34, 0xD3, 0x99));
         CtrlIcon3.Foreground = new SolidColorBrush(Color.FromArgb(0xFF, 0xA7, 0x8B, 0xFA));
@@ -2834,15 +2408,9 @@ public sealed partial class MainWindow : Window
         if (s.ShowBorder)
         {
             byte borderAlpha = (byte)Math.Round(Math.Clamp(s.BorderOpacityPercent, 5.0, 100.0) * 2.55);
-            Color pillBorderColor;
-            if (_currentMode == IslandDisplayMode.Media && _mediaPalette is { } pal)
-            {
-                pillBorderColor = Color.FromArgb(borderAlpha, pal.AccentColor.R, pal.AccentColor.G, pal.AccentColor.B);
-            }
-            else
-            {
-                pillBorderColor = Color.FromArgb(borderAlpha, 0xFF, 0xFF, 0xFF);
-            }
+            Color pillBorderColor = (_currentMode == IslandDisplayMode.Media && _mediaPalette is { } pal)
+                ? Color.FromArgb(borderAlpha, pal.AccentColor.R, pal.AccentColor.G, pal.AccentColor.B)
+                : Color.FromArgb(borderAlpha, 0xFF, 0xFF, 0xFF);
 
             IslandPill.BorderThickness = isNotch ? new Thickness(1, 0, 1, 1) : new Thickness(1);
             IslandPill.BorderBrush = new SolidColorBrush(pillBorderColor);
@@ -2872,13 +2440,25 @@ public sealed partial class MainWindow : Window
             TopEventPill.BorderThickness = new Thickness(0);
         }
 
-        float shadowOpacity = s.ShowShadow
-            ? (float)Math.Clamp(s.ShadowOpacityPercent / 100.0, 0.1, 1.0)
-            : 0f;
-        _pillShadowRig.SetTargetOpacity(shadowOpacity);
-        _topEventShadowRig.SetTargetOpacity(shadowOpacity);
-        _leftSatelliteShadowRig.SetTargetOpacity(shadowOpacity);
-        _rightSatelliteShadowRig.SetTargetOpacity(shadowOpacity);
+        if (s.ShowShadow)
+        {
+            double opacityFactor = Math.Clamp(s.ShadowOpacityPercent / 100.0, 0.1, 1.0);
+            byte pillAlpha = (byte)Math.Clamp(Math.Round(152 * opacityFactor), 0, 255);
+            byte satAlpha = (byte)Math.Clamp(Math.Round(140 * opacityFactor), 0, 255);
+            byte topAlpha = (byte)Math.Clamp(Math.Round(148 * opacityFactor), 0, 255);
+
+            IslandPill.BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 2, Blur = 18, Color = Color.FromArgb(pillAlpha, 0, 0, 0) });
+            LeftSatelliteContainer.BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 2, Blur = 14, Color = Color.FromArgb(satAlpha, 0, 0, 0) });
+            RightSatelliteContainer.BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 2, Blur = 14, Color = Color.FromArgb(satAlpha, 0, 0, 0) });
+            TopEventPill.BoxShadow = new BoxShadows(new BoxShadow { OffsetX = 0, OffsetY = 2, Blur = 16, Color = Color.FromArgb(topAlpha, 0, 0, 0) });
+        }
+        else
+        {
+            IslandPill.BoxShadow = default;
+            LeftSatelliteContainer.BoxShadow = default;
+            RightSatelliteContainer.BoxShadow = default;
+            TopEventPill.BoxShadow = default;
+        }
     }
 
     private static Color BlendColor(Color a, Color b, double weightB, byte alpha)
@@ -2943,7 +2523,7 @@ public sealed partial class MainWindow : Window
         string tooltip = weather.HasData
             ? $"{weather.LocationName} · {weather.ConditionText}"
             : "Clique para adicionar sua localização";
-        ToolTipService.SetToolTip(WeatherSummaryPanel, tooltip);
+        ToolTip.SetTip(WeatherSummaryPanel, tooltip);
 
         WeatherDetailIcon.Text = weather.Glyph;
         WeatherDetailIcon.Foreground = accentBrush;
@@ -2967,15 +2547,6 @@ public sealed partial class MainWindow : Window
             SyncWeatherViewUi();
             ResizeWeatherPillHeight(animate: true);
         }
-    }
-
-    private static string FormatCompactSpan(TimeSpan span)
-    {
-        if (span.TotalHours >= 1.0)
-        {
-            return $"{(int)span.TotalHours:D2}:{span.Minutes:D2}:{span.Seconds:D2}";
-        }
-        return $"{span.Minutes:D2}:{span.Seconds:D2}";
     }
 
     private void UpdateSystemEventUi(SystemEventAlert alert)
@@ -3006,16 +2577,16 @@ public sealed partial class MainWindow : Window
 
         if (alert.BatteryPercent is int pct)
         {
-            SystemEventBatteryBox.Visibility = Visibility.Visible;
-            SystemEventBadgePill.Visibility = Visibility.Collapsed;
+            SystemEventBatteryBox.IsVisible = true;
+            SystemEventBadgePill.IsVisible = false;
             SystemEventBatteryFill.Background = fgBrush;
             SystemEventBatteryPctText.Foreground = fgBrush;
             SystemEventBatteryPctText.Text = $"{pct}%";
         }
         else if (!string.IsNullOrEmpty(alert.BadgeText))
         {
-            SystemEventBatteryBox.Visibility = Visibility.Collapsed;
-            SystemEventBadgePill.Visibility = Visibility.Visible;
+            SystemEventBatteryBox.IsVisible = false;
+            SystemEventBadgePill.IsVisible = true;
             SystemEventBadgePill.Background = bgBrush;
             SystemEventBadgePill.BorderBrush = borderBrush;
             SystemEventBadgeText.Foreground = fgBrush;
@@ -3023,51 +2594,41 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            SystemEventBatteryBox.Visibility = Visibility.Collapsed;
-            SystemEventBadgePill.Visibility = Visibility.Collapsed;
+            SystemEventBatteryBox.IsVisible = false;
+            SystemEventBadgePill.IsVisible = false;
         }
     }
 
     private void PlaySystemEventAnimations(SystemEventAlert alert, bool delayForOrbDrop)
     {
+        AnimHelper.CancelAndReset(ref _sysEventAnimCts);
+        _sysEventAnimCts = new CancellationTokenSource();
+        var ct = _sysEventAnimCts.Token;
         int delayMs = delayForOrbDrop ? 160 : 0;
 
-        // Elastic pop on the icon badge
-        _systemEventIconBadgeVisual.StopAnimation(nameof(Visual.Scale));
-        _systemEventIconBadgeVisual.Scale = new Vector3(0.45f, 0.45f, 1f);
-        var badgeSpring = _compositor.CreateSpringVector3Animation();
-        badgeSpring.DelayTime = TimeSpan.FromMilliseconds(delayMs);
-        badgeSpring.FinalValue = Vector3.One;
-        badgeSpring.DampingRatio = 0.56f;
-        badgeSpring.Period = TimeSpan.FromMilliseconds(46);
-        _systemEventIconBadgeVisual.StartAnimation(nameof(Visual.Scale), badgeSpring);
+        AnimHelper.EnsureTransforms(SystemEventIconBadge, out _, out var badgeSt, out _);
+        badgeSt.ScaleX = 0.45;
+        badgeSt.ScaleY = 0.45;
+        var badgeSpring = AnimHelper.CreateSpring(260, 18);
+        _ = AnimHelper.RunPropertyAsync(badgeSt, ScaleTransform.ScaleXProperty, 0.45d, 1d, 280, badgeSpring, ct, delayMs);
+        _ = AnimHelper.RunPropertyAsync(badgeSt, ScaleTransform.ScaleYProperty, 0.45d, 1d, 280, badgeSpring, ct, delayMs);
 
-        // Smooth battery bar fill animation if battery percent is present
         if (alert.BatteryPercent is int pct)
         {
-            float targetScaleX = Math.Clamp(pct / 100f, 0.06f, 1f);
-            _systemEventBatteryFillVisual.StopAnimation(nameof(Visual.Scale));
-            _systemEventBatteryFillVisual.Scale = new Vector3(0.05f, 1f, 1f);
-
-            var fillAnim = _compositor.CreateVector3KeyFrameAnimation();
-            fillAnim.DelayTime = TimeSpan.FromMilliseconds(delayMs);
-            fillAnim.InsertKeyFrame(
-                1f,
-                new Vector3(targetScaleX, 1f, 1f),
-                _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-            fillAnim.Duration = TimeSpan.FromMilliseconds(520);
-            _systemEventBatteryFillVisual.StartAnimation(nameof(Visual.Scale), fillAnim);
+            double targetScaleX = Math.Clamp(pct / 100.0, 0.06, 1.0);
+            AnimHelper.EnsureTransforms(SystemEventBatteryFill, out _, out var batSt, out _);
+            batSt.ScaleX = 0.05;
+            _ = AnimHelper.RunPropertyAsync(batSt, ScaleTransform.ScaleXProperty, 0.05d, targetScaleX, 480, AnimHelper.EaseOutExpo, ct, delayMs);
         }
     }
 
-    private void OnTopEventPillPointerPressed(object sender, PointerRoutedEventArgs e)
+    private void OnTopEventPillPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         DismissTopSystemEvent();
     }
 
     // Gesture & pointer interactions on IslandPill
-
-    private void OnPillPointerPressed(object sender, PointerRoutedEventArgs e)
+    private void OnPillPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (_currentMode is IslandDisplayMode.Hidden or IslandDisplayMode.Notification)
         {
@@ -3080,7 +2641,7 @@ public sealed partial class MainWindow : Window
         }
 
         if (_currentMode == IslandDisplayMode.ControlCenter &&
-            e.OriginalSource is DependencyObject src &&
+            e.Source is Visual src &&
             (IsDescendantOf(src, ControlVolumeSlider) || IsDescendantOf(src, ControlBrightnessSlider)))
         {
             return;
@@ -3095,34 +2656,33 @@ public sealed partial class MainWindow : Window
         _isPointerTracking = true;
         _isDraggingHorizontally = false;
         _swipeTriggeredDuringDrag = false;
-        _trackedPointerId = e.Pointer.PointerId;
+        _trackedPointer = e.Pointer;
         _pointerPressPoint = point.Position;
     }
 
-    private void OnPillPointerMoved(object sender, PointerRoutedEventArgs e)
+    private void OnPillPointerMoved(object? sender, PointerEventArgs e)
     {
-        if (!_isPointerTracking || e.Pointer.PointerId != _trackedPointerId)
+        if (!_isPointerTracking || !ReferenceEquals(e.Pointer, _trackedPointer))
         {
             return;
         }
 
-        var current = e.GetCurrentPoint(IslandPill).Position;
+        var current = e.GetPosition(IslandPill);
         double dx = current.X - _pointerPressPoint.X;
         double dy = current.Y - _pointerPressPoint.Y;
 
         if (!_isDraggingHorizontally && Math.Abs(dx) > 12 && Math.Abs(dx) > Math.Abs(dy) * 1.2)
         {
             _isDraggingHorizontally = true;
-            IslandPill.CapturePointer(e.Pointer);
+            e.Pointer.Capture(IslandPill);
         }
 
         if (_isDraggingHorizontally && !_swipeTriggeredDuringDrag)
         {
             if (_currentActivePanel is not null)
             {
-                var visual = ElementCompositionPreview.GetElementVisual(_currentActivePanel);
-                float dampened = Math.Clamp((float)(dx * 0.28), -18f, 18f);
-                visual.Properties.InsertVector3("Translation", new Vector3(dampened, 0f, 0f));
+                AnimHelper.EnsureTransforms(_currentActivePanel, out var tt, out _, out _);
+                tt.X = Math.Clamp(dx * 0.28, -18.0, 18.0);
             }
 
             if (Math.Abs(dx) >= 36)
@@ -3134,14 +2694,14 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnPillPointerReleased(object sender, PointerRoutedEventArgs e)
+    private void OnPillPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        if (!_isPointerTracking || e.Pointer.PointerId != _trackedPointerId)
+        if (!_isPointerTracking || !ReferenceEquals(e.Pointer, _trackedPointer))
         {
             return;
         }
 
-        var releasePos = e.GetCurrentPoint(IslandPill).Position;
+        var releasePos = e.GetPosition(IslandPill);
         double dx = releasePos.X - _pointerPressPoint.X;
         double dy = releasePos.Y - _pointerPressPoint.Y;
         bool wasDragging = _isDraggingHorizontally;
@@ -3162,12 +2722,12 @@ public sealed partial class MainWindow : Window
 
         if (_currentActivePanel is not null)
         {
-            var visual = ElementCompositionPreview.GetElementVisual(_currentActivePanel);
-            var snapBack = _compositor.CreateSpringVector3Animation();
-            snapBack.FinalValue = Vector3.Zero;
-            snapBack.DampingRatio = 0.75f;
-            snapBack.Period = TimeSpan.FromMilliseconds(36);
-            visual.StartAnimation("Translation", snapBack);
+            AnimHelper.EnsureTransforms(_currentActivePanel, out var tt, out _, out _);
+            if (Math.Abs(tt.X) > 0.1)
+            {
+                var cts = new CancellationTokenSource();
+                _ = AnimHelper.RunPropertyAsync(tt, TranslateTransform.XProperty, tt.X, 0d, 180, AnimHelper.CreateSpring(240, 22), cts.Token);
+            }
         }
 
         if (!wasDragging &&
@@ -3205,7 +2765,7 @@ public sealed partial class MainWindow : Window
             }
             else if (_currentMode == IslandDisplayMode.Media)
             {
-                FrameworkElement coverTarget = _isMediaExpanded ? ExpandedAlbumArtBox : CompactAlbumArtBox;
+                Control coverTarget = _isMediaExpanded ? ExpandedAlbumArtBox : CompactAlbumArtBox;
                 if (IsPointInsideElement(releasePos, coverTarget))
                 {
                     PlayCoverOpenFeedbackAnimation(coverTarget);
@@ -3221,38 +2781,28 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void PlayCoverOpenFeedbackAnimation(FrameworkElement coverTarget)
+    private void PlayCoverOpenFeedbackAnimation(Control coverTarget)
     {
-        var visual = ElementCompositionPreview.GetElementVisual(coverTarget);
-        float w = (float)(coverTarget.ActualWidth > 1 ? coverTarget.ActualWidth : 36);
-        float h = (float)(coverTarget.ActualHeight > 1 ? coverTarget.ActualHeight : 36);
-        visual.CenterPoint = new Vector3(w / 2f, h / 2f, 0f);
-        visual.StopAnimation(nameof(Visual.Scale));
-        visual.Scale = new Vector3(0.86f, 0.86f, 1f);
-
-        var spring = _compositor.CreateSpringVector3Animation();
-        spring.FinalValue = Vector3.One;
-        spring.DampingRatio = 0.62f;
-        spring.Period = TimeSpan.FromMilliseconds(36);
-        visual.StartAnimation(nameof(Visual.Scale), spring);
+        AnimHelper.CancelAndReset(ref _coverBounceCts);
+        _coverBounceCts = new CancellationTokenSource();
+        AnimHelper.EnsureTransforms(coverTarget, out _, out var st, out _);
+        var spring = AnimHelper.CreateSpring(260, 20);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleXProperty, 0.86d, 1d, 220, spring, _coverBounceCts.Token);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, 0.86d, 1d, 220, spring, _coverBounceCts.Token);
     }
 
-    private bool IsPointInsideElement(Windows.Foundation.Point pillPoint, FrameworkElement element)
+    private bool IsPointInsideElement(Point pillPoint, Control element)
     {
-        try
-        {
-            var transform = element.TransformToVisual(IslandPill);
-            var bounds = transform.TransformBounds(
-                new Windows.Foundation.Rect(0, 0, element.ActualWidth, element.ActualHeight));
-            return pillPoint.X >= bounds.Left - 8 &&
-                   pillPoint.X <= bounds.Right + 12 &&
-                   pillPoint.Y >= bounds.Top - 8 &&
-                   pillPoint.Y <= bounds.Bottom + 8;
-        }
-        catch
+        var topLeft = element.TranslatePoint(new Point(0, 0), IslandPill);
+        if (topLeft is not { } origin)
         {
             return false;
         }
+
+        return pillPoint.X >= origin.X - 8 &&
+               pillPoint.X <= origin.X + element.Bounds.Width + 12 &&
+               pillPoint.Y >= origin.Y - 8 &&
+               pillPoint.Y <= origin.Y + element.Bounds.Height + 8;
     }
 
     private void HandleHorizontalSwipe(double dx)
@@ -3269,7 +2819,7 @@ public sealed partial class MainWindow : Window
 
         if (_currentMode == IslandDisplayMode.ControlCenter)
         {
-            SetControlCenterPage(_controlCenterPage == 0 ? 1 : 0);
+            SetControlCenterPage(_controlCenterPage == 0 ? 1 : 0, animate: true);
             return;
         }
 
@@ -3279,27 +2829,18 @@ public sealed partial class MainWindow : Window
             _isWeatherEditingLocation = false;
             _pendingSlideFromLeft = swipedRight;
             EvaluateDisplayMode();
-            return;
-        }
-
-        if (_currentMode == IslandDisplayMode.ControlCenter)
-        {
-            _isControlCenterOpen = false;
-            _pendingSlideFromLeft = swipedRight;
-            EvaluateDisplayMode();
-            return;
         }
     }
 
-    private void OnPillPointerCaptureLost(object sender, PointerRoutedEventArgs e)
+    private void OnPillPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
         if (_isPointerTracking)
         {
             ReleasePointerTracking();
             if (_currentActivePanel is not null)
             {
-                var visual = ElementCompositionPreview.GetElementVisual(_currentActivePanel);
-                visual.Properties.InsertVector3("Translation", Vector3.Zero);
+                AnimHelper.EnsureTransforms(_currentActivePanel, out var tt, out _, out _);
+                tt.X = 0;
             }
         }
     }
@@ -3309,32 +2850,31 @@ public sealed partial class MainWindow : Window
         _isPointerTracking = false;
         _isDraggingHorizontally = false;
         _swipeTriggeredDuringDrag = false;
-        IslandPill.ReleasePointerCaptures();
+        _trackedPointer?.Capture(null);
+        _trackedPointer = null;
     }
 
-    private void OnPillPointerWheelChanged(object sender, PointerRoutedEventArgs e)
+    private void OnPillPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
         if (_currentMode != IslandDisplayMode.ControlCenter)
         {
             return;
         }
 
-        var props = e.GetCurrentPoint(IslandPill).Properties;
-
         if ((DateTime.UtcNow - _lastWheelPageSwitchUtc) < TimeSpan.FromMilliseconds(220))
         {
             return;
         }
 
-        int delta = props.MouseWheelDelta;
-        if (Math.Abs(delta) < 20)
+        double delta = Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y) ? -e.Delta.X : e.Delta.Y;
+        if (Math.Abs(delta) < 0.2)
         {
             return;
         }
 
         _lastWheelPageSwitchUtc = DateTime.UtcNow;
 
-        bool goNext = props.IsHorizontalMouseWheel ? delta > 0 : delta < 0;
+        bool goNext = delta < 0;
         if (goNext && _controlCenterPage == 0)
         {
             SetControlCenterPage(1, animate: true);
@@ -3347,7 +2887,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnLeftSatelliteClick(object sender, RoutedEventArgs e)
+    private void OnLeftSatelliteClick(object? sender, RoutedEventArgs e)
     {
         if (_currentMode == IslandDisplayMode.ControlCenter)
         {
@@ -3357,7 +2897,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnRightSatelliteClick(object sender, RoutedEventArgs e)
+    private void OnRightSatelliteClick(object? sender, RoutedEventArgs e)
     {
         if (_currentMode == IslandDisplayMode.Media)
         {
@@ -3372,7 +2912,7 @@ public sealed partial class MainWindow : Window
 
     private void OnSettingsChanged(IslandSettings s)
     {
-        DispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_isClosing)
             {
@@ -3408,7 +2948,7 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    private void OnWeatherEditLocationClick(object sender, RoutedEventArgs e)
+    private void OnWeatherEditLocationClick(object? sender, RoutedEventArgs e)
     {
         _isWeatherEditingLocation = true;
         HidePillWeatherSuggestions(resizePill: false);
@@ -3416,7 +2956,7 @@ public sealed partial class MainWindow : Window
         ResizeWeatherPillHeight(animate: true);
     }
 
-    private void OnWeatherCloseClick(object sender, RoutedEventArgs e)
+    private void OnWeatherCloseClick(object? sender, RoutedEventArgs e)
     {
         _weatherSearchTimer.Stop();
         _weatherSearchCts?.Cancel();
@@ -3442,25 +2982,21 @@ public sealed partial class MainWindow : Window
         {
             _weatherOpenedFromControlCenter = false;
             _isControlCenterOpen = true;
-            _pendingSlideFromLeft = true;
         }
-        else
-        {
-            _pendingSlideFromLeft = true;
-        }
+        _pendingSlideFromLeft = true;
         EvaluateDisplayMode();
     }
 
-    private static bool IsDescendantOf(DependencyObject node, DependencyObject target)
+    private static bool IsDescendantOf(Visual node, Visual target)
     {
-        DependencyObject? cur = node;
+        Visual? cur = node;
         while (cur is not null)
         {
             if (ReferenceEquals(cur, target))
             {
                 return true;
             }
-            cur = VisualTreeHelper.GetParent(cur);
+            cur = cur.GetVisualParent();
         }
         return false;
     }
@@ -3473,7 +3009,7 @@ public sealed partial class MainWindow : Window
 
     private static int GetCalendarMonthRowCount(DateTime monthStart)
     {
-        int firstDow = (int)monthStart.DayOfWeek; // 0 = Sunday
+        int firstDow = (int)monthStart.DayOfWeek;
         int days = DateTime.DaysInMonth(monthStart.Year, monthStart.Month);
         return (int)Math.Ceiling((firstDow + days) / 7.0);
     }
@@ -3524,8 +3060,8 @@ public sealed partial class MainWindow : Window
                 CornerRadius = new CornerRadius(12),
                 Height = 24,
                 MinWidth = 28,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 Padding = new Thickness(6, 0, 6, 0),
                 Background = isToday
                     ? todayBg
@@ -3537,10 +3073,10 @@ public sealed partial class MainWindow : Window
                 Text = day.ToString(CultureInfo.InvariantCulture),
                 FontSize = 12,
                 FontFamily = WeatherLocationUiHelper.UiFontFamily,
-                FontWeight = isToday ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Medium,
+                FontWeight = isToday ? FontWeight.SemiBold : FontWeight.Medium,
                 Foreground = isToday ? todayFg : (isWeekend ? weekendFg : weekdayFg),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
             };
 
             cell.Child = tb;
@@ -3550,21 +3086,21 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnCalendarPrevMonthClick(object sender, RoutedEventArgs e)
+    private void OnCalendarPrevMonthClick(object? sender, RoutedEventArgs e)
     {
         _displayedCalendarMonth = _displayedCalendarMonth.AddMonths(-1);
         SyncCalendarViewUi();
         ResizeCalendarPillHeight();
     }
 
-    private void OnCalendarNextMonthClick(object sender, RoutedEventArgs e)
+    private void OnCalendarNextMonthClick(object? sender, RoutedEventArgs e)
     {
         _displayedCalendarMonth = _displayedCalendarMonth.AddMonths(1);
         SyncCalendarViewUi();
         ResizeCalendarPillHeight();
     }
 
-    private void OnCalendarResetMonthClick(object sender, RoutedEventArgs e)
+    private void OnCalendarResetMonthClick(object? sender, RoutedEventArgs e)
     {
         DateTime todayMonth = new(DateTime.Today.Year, DateTime.Today.Month, 1);
         if (_displayedCalendarMonth != todayMonth)
@@ -3582,15 +3118,16 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        ComputeModePillDimensions(IslandDisplayMode.Calendar, out double w, out double h, out double r);
-        _targetPillWidth = w;
-        _targetPillHeight = h;
-        _currentCornerRadius = r;
-        ApplyPillCornerRadius(r);
-        AnimatePillDimensions(w, h);
+        ComputeModePillDimensions(IslandDisplayMode.Calendar, out double nextW, out double nextH, out _);
+        if (Math.Abs(nextH - _targetPillHeight) > 0.5)
+        {
+            _targetPillWidth = nextW;
+            _targetPillHeight = nextH;
+            AnimatePillDimensions(nextW, nextH);
+        }
     }
 
-    private void OnCalendarCloseClick(object sender, RoutedEventArgs e)
+    private void OnCalendarCloseClick(object? sender, RoutedEventArgs e)
     {
         _isCalendarPageOpen = false;
         if (_calendarOpenedFromControlCenter)
@@ -3601,31 +3138,29 @@ public sealed partial class MainWindow : Window
         }
         else
         {
-            _pendingSlideFromLeft = true;
+            _pendingSlideFromLeft = false;
         }
         EvaluateDisplayMode();
     }
 
-    private void OnControlHeaderClockClick(object sender, RoutedEventArgs e)
+    private void OnControlHeaderClockClick(object? sender, RoutedEventArgs e)
     {
-        _calendarOpenedFromControlCenter = true;
-        _weatherOpenedFromControlCenter = false;
         _isControlCenterOpen = false;
         _isCalendarPageOpen = true;
         _isWeatherPageOpen = false;
+        _calendarOpenedFromControlCenter = true;
         _displayedCalendarMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
         _pendingSlideFromLeft = true;
         EvaluateDisplayMode();
     }
 
-    private void OnControlHeaderWeatherClick(object sender, RoutedEventArgs e)
+    private void OnControlHeaderWeatherClick(object? sender, RoutedEventArgs e)
     {
-        _weatherOpenedFromControlCenter = true;
-        _calendarOpenedFromControlCenter = false;
         _isControlCenterOpen = false;
         _isWeatherPageOpen = true;
         _isCalendarPageOpen = false;
-        _isWeatherEditingLocation = false;
+        _weatherOpenedFromControlCenter = true;
+        _isWeatherEditingLocation = !_weatherService.CurrentWeather.HasData;
         _pendingSlideFromLeft = false;
         EvaluateDisplayMode();
     }
@@ -3680,17 +3215,14 @@ public sealed partial class MainWindow : Window
 
     private void ApplyControlShortcutLabelVisibility()
     {
-        Visibility labelVis = _settingsService.Current.HideControlShortcutLabels
-            ? Visibility.Collapsed
-            : Visibility.Visible;
-
+        bool visible = !_settingsService.Current.HideControlShortcutLabels;
         foreach (TextBlock lbl in new[]
         {
             CtrlLabel1, CtrlLabel2, CtrlLabel3, CtrlLabel4, CtrlLabel5, CtrlLabel6,
             CtrlLabel7, CtrlLabel8, CtrlLabel9, CtrlLabel10, CtrlLabel11, CtrlLabel12
         })
         {
-            lbl.Visibility = labelVis;
+            lbl.IsVisible = visible;
         }
     }
 
@@ -3704,83 +3236,69 @@ public sealed partial class MainWindow : Window
         ControlPageDot1.Fill = _controlCenterPage == 0 ? activeDot : inactiveDot;
         ControlPageDot2.Fill = _controlCenterPage == 1 ? activeDot : inactiveDot;
 
+        AnimHelper.CancelAndReset(ref _controlPageAnimCts);
+
         if (!animate || prevPage == _controlCenterPage)
         {
-            ++_controlPageAnimSeq;
-            foreach (UIElement pg in new UIElement[] { ControlShortcutsPage1, ControlShortcutsPage2 })
+            foreach (var pg in new Control[] { ControlShortcutsPage1, ControlShortcutsPage2 })
             {
-                var v = ElementCompositionPreview.GetElementVisual(pg);
-                v.StopAnimation("Translation");
-                v.StopAnimation(nameof(Visual.Opacity));
-                v.Properties.InsertVector3("Translation", Vector3.Zero);
-                v.Opacity = 1f;
+                AnimHelper.EnsureTransforms(pg, out var tt, out _, out _);
+                tt.X = 0;
+                pg.Opacity = 1;
             }
-            ControlShortcutsPage1.Visibility = _controlCenterPage == 0 ? Visibility.Visible : Visibility.Collapsed;
-            ControlShortcutsPage2.Visibility = _controlCenterPage == 1 ? Visibility.Visible : Visibility.Collapsed;
+            ControlShortcutsPage1.IsVisible = _controlCenterPage == 0;
+            ControlShortcutsPage2.IsVisible = _controlCenterPage == 1;
             return;
         }
 
-        int seq = ++_controlPageAnimSeq;
+        _controlPageAnimCts = new CancellationTokenSource();
+        var ct = _controlPageAnimCts.Token;
+
         bool forward = _controlCenterPage > prevPage;
-        UIElement outgoing = prevPage == 0 ? ControlShortcutsPage1 : ControlShortcutsPage2;
-        UIElement incoming = _controlCenterPage == 0 ? ControlShortcutsPage1 : ControlShortcutsPage2;
+        Control outgoing = prevPage == 0 ? ControlShortcutsPage1 : ControlShortcutsPage2;
+        Control incoming = _controlCenterPage == 0 ? ControlShortcutsPage1 : ControlShortcutsPage2;
 
-        float outOffset = forward ? -34f : 34f;
-        float inOffset = forward ? 40f : -40f;
+        _ = RunControlPageSwapAsync(outgoing, incoming, forward, ct);
+    }
 
-        var outVisual = ElementCompositionPreview.GetElementVisual(outgoing);
-        var inVisual = ElementCompositionPreview.GetElementVisual(incoming);
+    private static async Task RunControlPageSwapAsync(
+        Control outgoing,
+        Control incoming,
+        bool forward,
+        CancellationToken ct)
+    {
+        AnimHelper.EnsureTransforms(outgoing, out var outTt, out _, out _);
+        AnimHelper.EnsureTransforms(incoming, out var inTt, out _, out _);
 
-        outVisual.StopAnimation("Translation");
-        outVisual.StopAnimation(nameof(Visual.Opacity));
-        var easeOut = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f));
-        var outSlide = _compositor.CreateVector3KeyFrameAnimation();
-        outSlide.InsertKeyFrame(1f, new Vector3(outOffset, 0f, 0f), easeOut);
-        outSlide.Duration = TimeSpan.FromMilliseconds(140);
+        double outOffset = forward ? -34 : 34;
+        double inOffset = forward ? 40 : -40;
 
-        var outOpacity = _compositor.CreateScalarKeyFrameAnimation();
-        outOpacity.InsertKeyFrame(1f, 0f, easeOut);
-        outOpacity.Duration = TimeSpan.FromMilliseconds(120);
+        await Task.WhenAll(
+            AnimHelper.RunPropertyAsync(outTt, TranslateTransform.XProperty, 0d, outOffset, 130, AnimHelper.EaseOutCubic, ct),
+            AnimHelper.RunPropertyAsync(outgoing, OpacityProperty, 1d, 0d, 110, AnimHelper.EaseOutCubic, ct));
 
-        var batch = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
-        outVisual.StartAnimation("Translation", outSlide);
-        outVisual.StartAnimation(nameof(Visual.Opacity), outOpacity);
-        batch.End();
-
-        batch.Completed += (_, _) =>
+        if (ct.IsCancellationRequested)
         {
-            if (seq == _controlPageAnimSeq)
-            {
-                outgoing.Visibility = Visibility.Collapsed;
-                outVisual.Properties.InsertVector3("Translation", Vector3.Zero);
-                outVisual.Opacity = 1f;
-            }
-        };
+            return;
+        }
 
-        incoming.Opacity = 1.0;
-        incoming.Visibility = Visibility.Visible;
-        inVisual.StopAnimation("Translation");
-        inVisual.StopAnimation(nameof(Visual.Opacity));
-        inVisual.Properties.InsertVector3("Translation", new Vector3(inOffset, 0f, 0f));
-        inVisual.Opacity = 0f;
+        outgoing.IsVisible = false;
+        outTt.X = 0;
+        outgoing.Opacity = 1;
 
-        var inSlideSpring = _compositor.CreateSpringVector3Animation();
-        inSlideSpring.FinalValue = Vector3.Zero;
-        inSlideSpring.DampingRatio = 0.78f;
-        inSlideSpring.Period = TimeSpan.FromMilliseconds(36);
+        incoming.Opacity = 0;
+        inTt.X = inOffset;
+        incoming.IsVisible = true;
 
-        var inOpacity = _compositor.CreateScalarKeyFrameAnimation();
-        inOpacity.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-        inOpacity.Duration = TimeSpan.FromMilliseconds(190);
-
-        inVisual.StartAnimation("Translation", inSlideSpring);
-        inVisual.StartAnimation(nameof(Visual.Opacity), inOpacity);
+        await Task.WhenAll(
+            AnimHelper.RunPropertyAsync(inTt, TranslateTransform.XProperty, inOffset, 0d, 200, AnimHelper.CreateSpring(240, 22), ct),
+            AnimHelper.RunPropertyAsync(incoming, OpacityProperty, 0d, 1d, 180, AnimHelper.EaseOutExpo, ct));
     }
 
     private void UpdateVoiceRecorderUi()
     {
         bool rec = _voiceRecorderService.IsRecording;
-        ControlRecorderStatusBadge.Visibility = rec ? Visibility.Visible : Visibility.Collapsed;
+        ControlRecorderStatusBadge.IsVisible = rec;
 
         if (rec)
         {
@@ -3819,7 +3337,7 @@ public sealed partial class MainWindow : Window
             : new SolidColorBrush(Color.FromArgb(0x1E, 0xFF, 0xFF, 0xFF));
     }
 
-    private void OnControlVolumeSliderChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    private void OnControlVolumeSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingControlSliders || ControlVolumePctText is null)
         {
@@ -3832,7 +3350,7 @@ public sealed partial class MainWindow : Window
         _controlCenterService.TrySetVolume(pct, setMuted: pct > 0 ? false : null);
     }
 
-    private void OnControlBrightnessSliderChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    private void OnControlBrightnessSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingControlSliders || ControlBrightnessPctText is null)
         {
@@ -3844,7 +3362,7 @@ public sealed partial class MainWindow : Window
         _controlCenterService.SetBrightnessDebounced(_hwnd, pct);
     }
 
-    private void OnControlMuteClick(object sender, RoutedEventArgs e)
+    private void OnControlMuteClick(object? sender, RoutedEventArgs e)
     {
         if (_controlCenterService.TryToggleMute(out bool muted))
         {
@@ -3853,16 +3371,16 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnControlPagePrevClick(object sender, RoutedEventArgs e) => SetControlCenterPage(0, animate: true);
-    private void OnControlPageNextClick(object sender, RoutedEventArgs e) => SetControlCenterPage(1, animate: true);
+    private void OnControlPagePrevClick(object? sender, RoutedEventArgs e) => SetControlCenterPage(0, animate: true);
+    private void OnControlPageNextClick(object? sender, RoutedEventArgs e) => SetControlCenterPage(1, animate: true);
 
-    private void OnControlCenterCloseClick(object sender, RoutedEventArgs e)
+    private void OnControlCenterCloseClick(object? sender, RoutedEventArgs e)
     {
         _isControlCenterOpen = false;
         EvaluateDisplayMode();
     }
 
-    private async void OnCtrlClipboardClick(object sender, RoutedEventArgs e)
+    private async void OnCtrlClipboardClick(object? sender, RoutedEventArgs e)
     {
         _isControlCenterOpen = false;
         _isManualToggleVisible = false;
@@ -3871,21 +3389,21 @@ public sealed partial class MainWindow : Window
         ControlCenterService.TriggerClipboardHistory();
     }
 
-    private void OnCtrlClockAppClick(object sender, RoutedEventArgs e)
+    private void OnCtrlClockAppClick(object? sender, RoutedEventArgs e)
     {
         _isControlCenterOpen = false;
         EvaluateDisplayMode();
         try { Process.Start(new ProcessStartInfo("ms-clock:") { UseShellExecute = true }); } catch { }
     }
 
-    private void OnCtrlCalculatorClick(object sender, RoutedEventArgs e)
+    private void OnCtrlCalculatorClick(object? sender, RoutedEventArgs e)
     {
         _isControlCenterOpen = false;
         EvaluateDisplayMode();
         try { Process.Start(new ProcessStartInfo("calc.exe") { UseShellExecute = true }); } catch { }
     }
 
-    private async void OnCtrlPrintClick(object sender, RoutedEventArgs e)
+    private async void OnCtrlPrintClick(object? sender, RoutedEventArgs e)
     {
         _isPrintCaptureHiding = true;
         _isControlCenterOpen = false;
@@ -3908,7 +3426,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnCtrlVoiceClick(object sender, RoutedEventArgs e)
+    private void OnCtrlVoiceClick(object? sender, RoutedEventArgs e)
     {
         if (_voiceRecorderService.IsRecording)
         {
@@ -3939,35 +3457,35 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnCtrlLockClick(object sender, RoutedEventArgs e)
+    private void OnCtrlLockClick(object? sender, RoutedEventArgs e)
     {
         _isControlCenterOpen = false;
         EvaluateDisplayMode();
         ControlCenterService.LockScreen();
     }
 
-    private void OnCtrlDndClick(object sender, RoutedEventArgs e)
+    private void OnCtrlDndClick(object? sender, RoutedEventArgs e)
     {
         _settingsService.Update(s => s.ShowNotifications = !s.ShowNotifications);
         UpdateDndButtonUi();
     }
 
-    private async void OnCtrlWifiClick(object sender, RoutedEventArgs e)
+    private async void OnCtrlWifiClick(object? sender, RoutedEventArgs e)
     {
         try { await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:network-wifi")); } catch { }
     }
 
-    private async void OnCtrlBluetoothClick(object sender, RoutedEventArgs e)
+    private async void OnCtrlBluetoothClick(object? sender, RoutedEventArgs e)
     {
         try { await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:bluetooth")); } catch { }
     }
 
-    private async void OnCtrlAudioOutputClick(object sender, RoutedEventArgs e)
+    private async void OnCtrlAudioOutputClick(object? sender, RoutedEventArgs e)
     {
         try { await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:sound")); } catch { }
     }
 
-    private void OnCtrlRecordingsFolderClick(object sender, RoutedEventArgs e)
+    private void OnCtrlRecordingsFolderClick(object? sender, RoutedEventArgs e)
     {
         try
         {
@@ -3980,7 +3498,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnCtrlSettingsClick(object sender, RoutedEventArgs e)
+    private void OnCtrlSettingsClick(object? sender, RoutedEventArgs e)
     {
         _isControlCenterOpen = false;
         EvaluateDisplayMode();
@@ -3992,8 +3510,8 @@ public sealed partial class MainWindow : Window
         bool hasData = _weatherService.CurrentWeather.HasData;
         bool showSearch = !hasData || _isWeatherEditingLocation;
 
-        WeatherDetailsPanel.Visibility = showSearch ? Visibility.Collapsed : Visibility.Visible;
-        WeatherSearchPanel.Visibility = showSearch ? Visibility.Visible : Visibility.Collapsed;
+        WeatherDetailsPanel.IsVisible = !showSearch;
+        WeatherSearchPanel.IsVisible = showSearch;
 
         if (showSearch)
         {
@@ -4072,33 +3590,36 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnPillWeatherBoxPointerEntered(object sender, PointerRoutedEventArgs e)
+    private void OnPillWeatherBoxPointerEntered(object? sender, PointerEventArgs e)
     {
         _isWeatherBoxHovered = true;
         SyncWindowActivationStyle();
     }
 
-    private void OnPillWeatherBoxPointerExited(object sender, PointerRoutedEventArgs e)
+    private void OnPillWeatherBoxPointerExited(object? sender, PointerEventArgs e)
     {
         _isWeatherBoxHovered = false;
         SyncWindowActivationStyle();
     }
 
-    private void OnPillWeatherBoxGotFocus(object sender, RoutedEventArgs e)
+    private void OnPillWeatherBoxGotFocus(object? sender, GotFocusEventArgs e)
     {
         _isWeatherBoxFocused = true;
         SyncWindowActivationStyle();
-        NativeMethods.SetForegroundWindow(_hwnd);
+        if (_hwnd != 0)
+        {
+            NativeMethods.SetForegroundWindow(_hwnd);
+        }
     }
 
-    private void OnPillWeatherBoxLostFocus(object sender, RoutedEventArgs e)
+    private void OnPillWeatherBoxLostFocus(object? sender, RoutedEventArgs e)
     {
         _isWeatherBoxFocused = false;
         SyncWindowActivationStyle();
         EvaluateDisplayMode();
     }
 
-    private void OnPillWeatherBoxTextChanged(object sender, TextChangedEventArgs e)
+    private void OnPillWeatherBoxTextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isSyncingWeatherBox || _isClosing)
         {
@@ -4148,7 +3669,7 @@ public sealed partial class MainWindow : Window
         _weatherSuggestionCount = suggestions.Count;
         if (suggestions.Count == 0)
         {
-            PillWeatherSuggestionsCard.Visibility = Visibility.Collapsed;
+            PillWeatherSuggestionsCard.IsVisible = false;
             ResizeWeatherPillHeight(animate: true);
             return;
         }
@@ -4163,7 +3684,7 @@ public sealed partial class MainWindow : Window
             PillWeatherSuggestionsList.Children.Add(btn);
         }
 
-        PillWeatherSuggestionsCard.Visibility = Visibility.Visible;
+        PillWeatherSuggestionsCard.IsVisible = true;
         ResizeWeatherPillHeight(animate: true);
     }
 
@@ -4184,7 +3705,7 @@ public sealed partial class MainWindow : Window
     private void HidePillWeatherSuggestions(bool resizePill)
     {
         PillWeatherSuggestionsList.Children.Clear();
-        PillWeatherSuggestionsCard.Visibility = Visibility.Collapsed;
+        PillWeatherSuggestionsCard.IsVisible = false;
         _weatherSuggestionCount = 0;
         if (resizePill)
         {
@@ -4192,21 +3713,21 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnPillWeatherBoxKeyDown(object sender, KeyRoutedEventArgs e)
+    private void OnPillWeatherBoxKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Windows.System.VirtualKey.Enter)
+        if (e.Key == Key.Enter)
         {
             e.Handled = true;
             SavePillWeatherLocation();
         }
-        else if (e.Key == Windows.System.VirtualKey.Escape)
+        else if (e.Key == Key.Escape)
         {
             e.Handled = true;
             OnWeatherCloseClick(sender, e);
         }
     }
 
-    private void OnPillWeatherSaveClick(object sender, RoutedEventArgs e)
+    private void OnPillWeatherSaveClick(object? sender, RoutedEventArgs e)
     {
         SavePillWeatherLocation();
     }
@@ -4246,8 +3767,8 @@ public sealed partial class MainWindow : Window
         string playGlyph = media.IsPlaying ? "\uE769" : "\uE768";
         PlayPauseGlyph.Text = playGlyph;
         CompactPlayPauseGlyph.Text = playGlyph;
-        EqualizerBars.Visibility = media.IsPlaying ? Visibility.Visible : Visibility.Collapsed;
-        PausedIndicatorIcon.Visibility = media.IsPlaying ? Visibility.Collapsed : Visibility.Visible;
+        EqualizerBars.IsVisible = media.IsPlaying;
+        PausedIndicatorIcon.IsVisible = !media.IsPlaying;
 
         UpdateMediaTimelineUiAndAnimation();
 
@@ -4293,11 +3814,11 @@ public sealed partial class MainWindow : Window
                 _lastArtworkBytes = bytes;
                 _mediaPalette = palette;
                 AlbumArtImage.Source = bitmap;
-                AlbumArtImage.Visibility = Visibility.Visible;
-                MediaFallbackIcon.Visibility = Visibility.Collapsed;
+                AlbumArtImage.IsVisible = true;
+                MediaFallbackIcon.IsVisible = false;
                 CompactAlbumArtImage.Source = bitmap;
-                CompactAlbumArtImage.Visibility = Visibility.Visible;
-                CompactMediaFallbackIcon.Visibility = Visibility.Collapsed;
+                CompactAlbumArtImage.IsVisible = true;
+                CompactMediaFallbackIcon.IsVisible = false;
                 ApplyMediaAdaptiveAppearance();
                 return;
             }
@@ -4308,11 +3829,11 @@ public sealed partial class MainWindow : Window
         _mediaPalette = null;
         ApplyMediaAdaptiveAppearance();
         AlbumArtImage.Source = null;
-        AlbumArtImage.Visibility = Visibility.Collapsed;
-        MediaFallbackIcon.Visibility = Visibility.Visible;
+        AlbumArtImage.IsVisible = false;
+        MediaFallbackIcon.IsVisible = true;
         CompactAlbumArtImage.Source = null;
-        CompactAlbumArtImage.Visibility = Visibility.Collapsed;
-        CompactMediaFallbackIcon.Visibility = Visibility.Visible;
+        CompactAlbumArtImage.IsVisible = false;
+        CompactMediaFallbackIcon.IsVisible = true;
     }
 
     private async Task UpdateMediaAppIconAsync(byte[]? iconBytes)
@@ -4323,8 +3844,8 @@ public sealed partial class MainWindow : Window
                 iconBytes.AsSpan().SequenceEqual(_lastMediaAppIconBytes) &&
                 LeftSatelliteAppIcon.Source is not null)
             {
-                LeftSatelliteAppIcon.Visibility = Visibility.Visible;
-                LeftSatelliteDiscIcon.Visibility = Visibility.Collapsed;
+                LeftSatelliteAppIcon.IsVisible = true;
+                LeftSatelliteDiscIcon.IsVisible = false;
                 UpdateDiscSpinState();
                 return;
             }
@@ -4340,8 +3861,8 @@ public sealed partial class MainWindow : Window
             {
                 _lastMediaAppIconBytes = iconBytes;
                 LeftSatelliteAppIcon.Source = bitmap;
-                LeftSatelliteAppIcon.Visibility = Visibility.Visible;
-                LeftSatelliteDiscIcon.Visibility = Visibility.Collapsed;
+                LeftSatelliteAppIcon.IsVisible = true;
+                LeftSatelliteDiscIcon.IsVisible = false;
                 UpdateDiscSpinState();
                 return;
             }
@@ -4350,15 +3871,15 @@ public sealed partial class MainWindow : Window
         ++_mediaAppIconSeq;
         _lastMediaAppIconBytes = null;
         LeftSatelliteAppIcon.Source = null;
-        LeftSatelliteAppIcon.Visibility = Visibility.Collapsed;
-        LeftSatelliteDiscIcon.Visibility = Visibility.Visible;
+        LeftSatelliteAppIcon.IsVisible = false;
+        LeftSatelliteDiscIcon.IsVisible = true;
         UpdateDiscSpinState();
     }
 
     private void SyncMediaExpandedVisibility()
     {
-        CompactMediaPanel.Visibility = _isMediaExpanded ? Visibility.Collapsed : Visibility.Visible;
-        ExpandedMediaPanel.Visibility = _isMediaExpanded ? Visibility.Visible : Visibility.Collapsed;
+        CompactMediaPanel.IsVisible = !_isMediaExpanded;
+        ExpandedMediaPanel.IsVisible = _isMediaExpanded;
     }
 
     private void SetMediaExpanded(bool expanded)
@@ -4387,7 +3908,6 @@ public sealed partial class MainWindow : Window
         _targetPillHeight = targetH;
         _currentCornerRadius = corner;
         ApplyPillCornerRadius(corner);
-        UpdatePillCenterPoint(targetW, PanelExpandAnchor.Center);
         AnimatePillDimensions(targetW, targetH);
         PlayPillMorphBounce(PanelExpandAnchor.Center);
         UpdateSatellites(IslandDisplayMode.Media, IslandDisplayMode.Media, animate: true);
@@ -4395,7 +3915,7 @@ public sealed partial class MainWindow : Window
         UpdateEqualizerState();
         _webcamTrigger.SetOutsideClickWatchEnabled(_currentMode == IslandDisplayMode.Media && _isMediaExpanded);
 
-        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (expanded)
             {
@@ -4406,7 +3926,7 @@ public sealed partial class MainWindow : Window
             {
                 UpdateCompactTitleMarquee(forceRestart: true);
             }
-        });
+        }, DispatcherPriority.Background);
     }
 
     private void UpdateMediaTimelineTimerState()
@@ -4416,15 +3936,14 @@ public sealed partial class MainWindow : Window
                           _currentMedia.HasTimeline;
         if (shouldTick)
         {
-            if (!_mediaTimelineTimer.IsRunning)
+            if (!_mediaTimelineTimer.IsEnabled)
             {
                 _mediaTimelineTimer.Start();
             }
         }
-        else if (_mediaTimelineTimer.IsRunning)
+        else if (_mediaTimelineTimer.IsEnabled)
         {
             _mediaTimelineTimer.Stop();
-        _handlePreviewTimer.Stop();
         }
     }
 
@@ -4447,20 +3966,20 @@ public sealed partial class MainWindow : Window
 
     private void UpdateMediaTimelineUiAndAnimation()
     {
-        _mediaProgressFillVisual.StopAnimation(nameof(Visual.Scale));
-        _mediaProgressFillVisual.CenterPoint = new Vector3(0f, 2.5f, 0f);
-        _mediaProgressThumbVisual.StopAnimation("Translation");
+        AnimHelper.CancelAndReset(ref _mediaTimelineCts);
+        AnimHelper.EnsureTransforms(MediaProgressFill, out _, out var fillSt, out _);
+        AnimHelper.EnsureTransforms(MediaProgressThumb, out var thumbTt, out _, out _);
 
-        double trackWidth = MediaProgressTrack.ActualWidth > 1.0 ? MediaProgressTrack.ActualWidth : 0.0;
-        float ComputeThumbX(double ratio) =>
+        double trackWidth = MediaProgressTrack.Bounds.Width > 1.0 ? MediaProgressTrack.Bounds.Width : 0.0;
+        double ComputeThumbX(double ratio) =>
             trackWidth > 10.0
-                ? (float)Math.Clamp(ratio * trackWidth, 5.0, trackWidth - 5.0)
-                : (float)(ratio * trackWidth);
+                ? Math.Clamp(ratio * trackWidth, 5.0, trackWidth - 5.0)
+                : ratio * trackWidth;
 
         if (!_currentMedia.HasTimeline)
         {
-            _mediaProgressFillVisual.Scale = new Vector3(0f, 1f, 1f);
-            _mediaProgressThumbVisual.Properties.InsertVector3("Translation", Vector3.Zero);
+            fillSt.ScaleX = 0;
+            thumbTt.X = 0;
             AnimateMediaProgressThumbHover(_isProgressTrackHovered, animate: false);
             MediaElapsedText.Text = "--:--";
             MediaDurationText.Text = "--:--";
@@ -4473,9 +3992,9 @@ public sealed partial class MainWindow : Window
 
         MediaElapsedText.Text = FormatMediaTime(currentPos);
         MediaDurationText.Text = FormatMediaTime(_currentMedia.Duration);
-        _mediaProgressFillVisual.Scale = new Vector3((float)progress, 1f, 1f);
-        float startThumbX = ComputeThumbX(progress);
-        _mediaProgressThumbVisual.Properties.InsertVector3("Translation", new Vector3(startThumbX, 0f, 0f));
+        fillSt.ScaleX = progress;
+        double startThumbX = ComputeThumbX(progress);
+        thumbTt.X = startThumbX;
 
         if (_isMediaExpanded &&
             _currentMode == IslandDisplayMode.Media &&
@@ -4485,27 +4004,19 @@ public sealed partial class MainWindow : Window
             TimeSpan remaining = _currentMedia.Duration - currentPos;
             if (remaining > TimeSpan.FromMilliseconds(120))
             {
-                var linear = _compositor.CreateLinearEasingFunction();
-                var anim = _compositor.CreateVector3KeyFrameAnimation();
-                anim.InsertKeyFrame(0f, new Vector3((float)progress, 1f, 1f));
-                anim.InsertKeyFrame(1f, new Vector3(1f, 1f, 1f), linear);
-                anim.Duration = remaining;
-                _mediaProgressFillVisual.StartAnimation(nameof(Visual.Scale), anim);
-
+                _mediaTimelineCts = new CancellationTokenSource();
+                var ct = _mediaTimelineCts.Token;
+                int ms = (int)Math.Min(int.MaxValue, remaining.TotalMilliseconds);
+                _ = AnimHelper.RunPropertyAsync(fillSt, ScaleTransform.ScaleXProperty, progress, 1d, ms, AnimHelper.Linear, ct);
                 if (trackWidth > 1.0)
                 {
-                    float endThumbX = ComputeThumbX(1.0);
-                    var thumbAnim = _compositor.CreateVector3KeyFrameAnimation();
-                    thumbAnim.InsertKeyFrame(0f, new Vector3(startThumbX, 0f, 0f));
-                    thumbAnim.InsertKeyFrame(1f, new Vector3(endThumbX, 0f, 0f), linear);
-                    thumbAnim.Duration = remaining;
-                    _mediaProgressThumbVisual.StartAnimation("Translation", thumbAnim);
+                    _ = AnimHelper.RunPropertyAsync(thumbTt, TranslateTransform.XProperty, startThumbX, ComputeThumbX(1.0), ms, AnimHelper.Linear, ct);
                 }
             }
         }
     }
 
-    private void OnMediaProgressPointerEntered(object sender, PointerRoutedEventArgs e)
+    private void OnMediaProgressPointerEntered(object? sender, PointerEventArgs e)
     {
         if (!_currentMedia.HasTimeline)
         {
@@ -4516,7 +4027,7 @@ public sealed partial class MainWindow : Window
         AnimateMediaProgressThumbHover(hovered: true, animate: true);
     }
 
-    private void OnMediaProgressPointerExited(object sender, PointerRoutedEventArgs e)
+    private void OnMediaProgressPointerExited(object? sender, PointerEventArgs e)
     {
         _isProgressTrackHovered = false;
         AnimateMediaProgressThumbHover(hovered: false, animate: true);
@@ -4524,31 +4035,27 @@ public sealed partial class MainWindow : Window
 
     private void AnimateMediaProgressThumbHover(bool hovered, bool animate)
     {
+        AnimHelper.CancelAndReset(ref _mediaThumbHoverCts);
+        AnimHelper.EnsureTransforms(MediaProgressThumb, out _, out var st, out _);
+
         bool show = hovered && _isMediaExpanded && _currentMedia.HasTimeline;
-        Vector3 targetScale = show ? Vector3.One : new Vector3(0.4f, 0.4f, 1f);
-        float targetOpacity = show ? 1f : 0f;
+        double targetScale = show ? 1.0 : 0.4;
+        double targetOpacity = show ? 1.0 : 0.0;
 
         if (!animate)
         {
-            _mediaProgressThumbVisual.StopAnimation(nameof(Visual.Scale));
-            _mediaProgressThumbVisual.StopAnimation(nameof(Visual.Opacity));
-            _mediaProgressThumbVisual.Scale = targetScale;
-            _mediaProgressThumbVisual.Opacity = targetOpacity;
+            st.ScaleX = targetScale;
+            st.ScaleY = targetScale;
+            MediaProgressThumb.Opacity = targetOpacity;
             return;
         }
 
-        var ease = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.22f, 1f), new Vector2(0.36f, 1f));
-
-        var scaleAnim = _compositor.CreateVector3KeyFrameAnimation();
-        scaleAnim.InsertKeyFrame(1f, targetScale, ease);
-        scaleAnim.Duration = TimeSpan.FromMilliseconds(show ? 140 : 150);
-
-        var opacityAnim = _compositor.CreateScalarKeyFrameAnimation();
-        opacityAnim.InsertKeyFrame(1f, targetOpacity, ease);
-        opacityAnim.Duration = TimeSpan.FromMilliseconds(show ? 120 : 140);
-
-        _mediaProgressThumbVisual.StartAnimation(nameof(Visual.Scale), scaleAnim);
-        _mediaProgressThumbVisual.StartAnimation(nameof(Visual.Opacity), opacityAnim);
+        _mediaThumbHoverCts = new CancellationTokenSource();
+        var ct = _mediaThumbHoverCts.Token;
+        int ms = show ? 140 : 150;
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleXProperty, st.ScaleX, targetScale, ms, AnimHelper.EaseOutCubic, ct);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, st.ScaleY, targetScale, ms, AnimHelper.EaseOutCubic, ct);
+        _ = AnimHelper.RunPropertyAsync(MediaProgressThumb, OpacityProperty, MediaProgressThumb.Opacity, targetOpacity, ms, AnimHelper.EaseOutCubic, ct);
     }
 
     private static string FormatMediaTime(TimeSpan span)
@@ -4563,41 +4070,38 @@ public sealed partial class MainWindow : Window
             : $"{(int)span.TotalMinutes}:{span.Seconds:D2}";
     }
 
-    private void OnMediaProgressTrackSizeChanged(object sender, SizeChangedEventArgs e)
+    private void OnMediaProgressTrackSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        _mediaProgressFillVisual.CenterPoint = new Vector3(0f, 2.5f, 0f);
         if (_isMediaExpanded && e.NewSize.Width > 1)
         {
             UpdateMediaTimelineUiAndAnimation();
         }
     }
 
-    private async void OnMediaProgressPointerPressed(object sender, PointerRoutedEventArgs e)
+    private async void OnMediaProgressPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         e.Handled = true;
-        if (!_currentMedia.HasTimeline || MediaProgressTrack.ActualWidth <= 1.0)
+        if (!_currentMedia.HasTimeline || MediaProgressTrack.Bounds.Width <= 1.0)
         {
             return;
         }
 
-        var pt = e.GetCurrentPoint(MediaProgressTrack).Position;
-        double ratio = Math.Clamp(pt.X / MediaProgressTrack.ActualWidth, 0.0, 1.0);
+        var pt = e.GetPosition(MediaProgressTrack);
+        double ratio = Math.Clamp(pt.X / MediaProgressTrack.Bounds.Width, 0.0, 1.0);
         TimeSpan target = _currentMedia.StartTime + TimeSpan.FromTicks((long)(_currentMedia.Duration.Ticks * ratio));
         await _mediaService.SeekAsync(target);
     }
 
-    private void OnMediaTitleViewportSizeChanged(object sender, SizeChangedEventArgs e)
+    private void OnMediaTitleViewportSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        MediaTitleClip.Rect = new Windows.Foundation.Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
         if (Math.Abs(e.NewSize.Width - _lastMarqueeViewportWidth) > 0.5)
         {
             UpdateTitleMarquee(forceRestart: false);
         }
     }
 
-    private void OnCompactMediaTitleViewportSizeChanged(object sender, SizeChangedEventArgs e)
+    private void OnCompactMediaTitleViewportSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        CompactMediaTitleClip.Rect = new Windows.Foundation.Rect(0, 0, e.NewSize.Width, e.NewSize.Height);
         if (Math.Abs(e.NewSize.Width - _lastCompactMarqueeViewportWidth) > 0.5)
         {
             UpdateCompactTitleMarquee(forceRestart: false);
@@ -4610,7 +4114,8 @@ public sealed partial class MainWindow : Window
             MediaTitleText,
             MediaTitleCloneText,
             MediaTitleSpacer,
-            _titleTrackVisual,
+            MediaTitleTrack,
+            ref _marqueeCts,
             ref _lastMarqueeTitle,
             ref _lastMarqueeViewportWidth,
             gap: 44.0,
@@ -4623,26 +4128,28 @@ public sealed partial class MainWindow : Window
             CompactMediaTitleText,
             CompactMediaTitleCloneText,
             CompactMediaTitleSpacer,
-            _compactTitleTrackVisual,
+            CompactMediaTitleTrack,
+            ref _compactMarqueeCts,
             ref _lastCompactMarqueeTitle,
             ref _lastCompactMarqueeViewportWidth,
             gap: 36.0,
             height: 22.0,
             forceRestart);
 
-    private void UpdateMarqueeCore(
-        FrameworkElement viewport,
+    private static void UpdateMarqueeCore(
+        Control viewport,
         TextBlock primaryText,
         TextBlock cloneText,
-        FrameworkElement spacer,
-        Visual trackVisual,
+        Border spacer,
+        StackPanel track,
+        ref CancellationTokenSource? cts,
         ref string lastTitle,
         ref double lastViewportWidth,
         double gap,
         double height,
         bool forceRestart)
     {
-        double viewportWidth = viewport.ActualWidth;
+        double viewportWidth = viewport.Bounds.Width;
         if (viewportWidth <= 0)
         {
             return;
@@ -4659,16 +4166,17 @@ public sealed partial class MainWindow : Window
         lastTitle = title;
         lastViewportWidth = viewportWidth;
 
-        primaryText.Measure(new Windows.Foundation.Size(double.PositiveInfinity, height));
+        primaryText.Measure(new Size(double.PositiveInfinity, height));
         double textWidth = primaryText.DesiredSize.Width;
 
-        trackVisual.StopAnimation("Translation");
-        trackVisual.Properties.InsertVector3("Translation", Vector3.Zero);
+        AnimHelper.CancelAndReset(ref cts);
+        AnimHelper.EnsureTransforms(track, out var tt, out _, out _);
+        tt.X = 0;
 
         if (textWidth <= viewportWidth + 1.0 || string.IsNullOrWhiteSpace(title))
         {
-            spacer.Visibility = Visibility.Collapsed;
-            cloneText.Visibility = Visibility.Collapsed;
+            spacer.IsVisible = false;
+            cloneText.IsVisible = false;
             return;
         }
 
@@ -4676,24 +4184,40 @@ public sealed partial class MainWindow : Window
         const double speedPxPerSecond = 38.0;
 
         spacer.Width = gap;
-        spacer.Visibility = Visibility.Visible;
+        spacer.IsVisible = true;
         cloneText.Text = title;
-        cloneText.Visibility = Visibility.Visible;
+        cloneText.IsVisible = true;
 
         double distance = textWidth + gap;
-        double scrollSeconds = Math.Max(2.2, distance / speedPxPerSecond);
-        double totalSeconds = pauseSeconds + scrollSeconds;
-        float pauseFraction = (float)(pauseSeconds / totalSeconds);
+        int scrollMs = (int)Math.Round(Math.Max(2.2, distance / speedPxPerSecond) * 1000.0);
+        int pauseMs = (int)Math.Round(pauseSeconds * 1000.0);
 
-        var linear = _compositor.CreateLinearEasingFunction();
-        var marqueeAnim = _compositor.CreateVector3KeyFrameAnimation();
-        marqueeAnim.InsertKeyFrame(0f, Vector3.Zero);
-        marqueeAnim.InsertKeyFrame(pauseFraction, Vector3.Zero, linear);
-        marqueeAnim.InsertKeyFrame(1f, new Vector3((float)-distance, 0f, 0f), linear);
-        marqueeAnim.Duration = TimeSpan.FromSeconds(totalSeconds);
-        marqueeAnim.IterationBehavior = AnimationIterationBehavior.Forever;
+        cts = new CancellationTokenSource();
+        var ct = cts.Token;
 
-        trackVisual.StartAnimation("Translation", marqueeAnim);
+        _ = RunMarqueeLoopAsync(tt, distance, pauseMs, scrollMs, ct);
+    }
+
+    private static async Task RunMarqueeLoopAsync(
+        TranslateTransform tt,
+        double distance,
+        int pauseMs,
+        int scrollMs,
+        CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            tt.X = 0;
+            await AnimHelper.RunPropertyAsync(
+                tt,
+                TranslateTransform.XProperty,
+                0d,
+                -distance,
+                scrollMs,
+                AnimHelper.Linear,
+                ct,
+                delayMs: pauseMs);
+        }
     }
 
     private void UpdateEqualizerState()
@@ -4713,40 +4237,46 @@ public sealed partial class MainWindow : Window
 
     private void StartFluidEqualizerAnimations()
     {
-        var waveEase = _compositor.CreateCubicBezierEasingFunction(
-            new Vector2(0.45f, 0.05f),
-            new Vector2(0.55f, 0.95f));
+        AnimHelper.CancelAndReset(ref _eqAnimCts);
+        _eqAnimCts = new CancellationTokenSource();
+        var ct = _eqAnimCts.Token;
 
-        (int durationMs, float[] levels)[] profiles =
+        Border[] bars = [EqBar1, EqBar2, EqBar3, EqBar4];
+        (int durationMs, double[] levels)[] profiles =
         [
-            (1150, [0.28f, 0.92f, 0.42f, 0.78f, 0.28f]),
-            (1420, [0.86f, 0.30f, 1.00f, 0.44f, 0.86f]),
-            (1260, [0.40f, 0.96f, 0.28f, 0.74f, 0.40f]),
-            (1580, [0.66f, 0.26f, 0.84f, 0.38f, 0.66f])
+            (1150, [0.28, 0.92, 0.42, 0.78, 0.28]),
+            (1420, [0.86, 0.30, 1.00, 0.44, 0.86]),
+            (1260, [0.40, 0.96, 0.28, 0.74, 0.40]),
+            (1580, [0.66, 0.26, 0.84, 0.38, 0.66])
         ];
 
-        for (int i = 0; i < _eqVisuals.Length; i++)
+        for (int i = 0; i < bars.Length; i++)
         {
             var (durationMs, levels) = profiles[i];
-            var anim = _compositor.CreateVector3KeyFrameAnimation();
-            anim.InsertKeyFrame(0.00f, new Vector3(1f, levels[0], 1f), waveEase);
-            anim.InsertKeyFrame(0.25f, new Vector3(1f, levels[1], 1f), waveEase);
-            anim.InsertKeyFrame(0.50f, new Vector3(1f, levels[2], 1f), waveEase);
-            anim.InsertKeyFrame(0.75f, new Vector3(1f, levels[3], 1f), waveEase);
-            anim.InsertKeyFrame(1.00f, new Vector3(1f, levels[4], 1f), waveEase);
-            anim.Duration = TimeSpan.FromMilliseconds(durationMs);
-            anim.IterationBehavior = AnimationIterationBehavior.Forever;
+            AnimHelper.EnsureTransforms(bars[i], out _, out var st, out _);
+            _ = RunEqBarLoopAsync(st, durationMs, levels, ct);
+        }
+    }
 
-            _eqVisuals[i].StartAnimation(nameof(Visual.Scale), anim);
+    private static async Task RunEqBarLoopAsync(ScaleTransform st, int durationMs, double[] levels, CancellationToken ct)
+    {
+        int stepMs = durationMs / 4;
+        while (!ct.IsCancellationRequested)
+        {
+            for (int k = 0; k < 4 && !ct.IsCancellationRequested; k++)
+            {
+                await AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, levels[k], levels[k + 1], stepMs, AnimHelper.WaveEase, ct);
+            }
         }
     }
 
     private void StopFluidEqualizerAnimations()
     {
-        foreach (var visual in _eqVisuals)
+        AnimHelper.CancelAndReset(ref _eqAnimCts);
+        foreach (var eq in new[] { EqBar1, EqBar2, EqBar3, EqBar4 })
         {
-            visual.StopAnimation(nameof(Visual.Scale));
-            visual.Scale = new Vector3(1f, 0.3f, 1f);
+            AnimHelper.EnsureTransforms(eq, out _, out var st, out _);
+            st.ScaleY = 0.3;
         }
     }
 
@@ -4755,9 +4285,7 @@ public sealed partial class MainWindow : Window
         NotificationAppText.Text = notification.AppName;
         NotificationTitleText.Text = notification.Title;
         NotificationBodyText.Text = notification.Body;
-        NotificationBodyText.Visibility = string.IsNullOrWhiteSpace(notification.Body)
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        NotificationBodyText.IsVisible = !string.IsNullOrWhiteSpace(notification.Body);
 
         if (notification.AppLogoBytes is { Length: > 0 } bytes)
         {
@@ -4768,8 +4296,8 @@ public sealed partial class MainWindow : Window
                 NotificationLogoBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
                 NotificationLogoBorder.Padding = new Thickness(4);
                 NotificationLogoImage.Source = bitmap;
-                NotificationLogoImage.Visibility = Visibility.Visible;
-                NotificationFallbackIcon.Visibility = Visibility.Collapsed;
+                NotificationLogoImage.IsVisible = true;
+                NotificationFallbackIcon.IsVisible = false;
                 return;
             }
         }
@@ -4778,50 +4306,45 @@ public sealed partial class MainWindow : Window
         NotificationLogoBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x2E, 0x60, 0xA5, 0xFA));
         NotificationLogoBorder.Padding = new Thickness(0);
         NotificationLogoImage.Source = null;
-        NotificationLogoImage.Visibility = Visibility.Collapsed;
-        NotificationFallbackIcon.Visibility = Visibility.Visible;
+        NotificationLogoImage.IsVisible = false;
+        NotificationFallbackIcon.IsVisible = true;
     }
 
-    private static async Task<BitmapImage?> DecodeBitmapAsync(byte[] bytes)
+    private static Task<Bitmap?> DecodeBitmapAsync(byte[] bytes)
     {
-        try
+        return Task.Run<Bitmap?>(() =>
         {
-            using var stream = new InMemoryRandomAccessStream();
-            await stream.WriteAsync(bytes.AsBuffer());
-            stream.Seek(0);
-
-            var bitmap = new BitmapImage
+            try
             {
-                DecodePixelWidth = 112
-            };
-            await bitmap.SetSourceAsync(stream);
-            return bitmap;
-        }
-        catch
-        {
-            return null;
-        }
+                using var stream = new MemoryStream(bytes, writable: false);
+                return Bitmap.DecodeToWidth(stream, 112);
+            }
+            catch
+            {
+                return null;
+            }
+        });
     }
 
-    private async void OnPreviousClick(object sender, RoutedEventArgs e)
+    private async void OnPreviousClick(object? sender, RoutedEventArgs e)
     {
         _keepMediaWhileEngaged = true;
         await _mediaService.SkipPreviousAsync();
     }
 
-    private async void OnPlayPauseClick(object sender, RoutedEventArgs e)
+    private async void OnPlayPauseClick(object? sender, RoutedEventArgs e)
     {
         _keepMediaWhileEngaged = true;
         await _mediaService.TogglePlayPauseAsync();
     }
 
-    private async void OnNextClick(object sender, RoutedEventArgs e)
+    private async void OnNextClick(object? sender, RoutedEventArgs e)
     {
         _keepMediaWhileEngaged = true;
         await _mediaService.SkipNextAsync();
     }
 
-    private void OnDismissNotificationClick(object sender, RoutedEventArgs e)
+    private void OnDismissNotificationClick(object? sender, RoutedEventArgs e)
     {
         _alertDismissTimer.Stop();
         _activeNotification = null;
@@ -4897,10 +4420,14 @@ public sealed partial class MainWindow : Window
                     }
                 }
             };
+            _onboardingWindow.Show();
+        }
+        else
+        {
+            _onboardingWindow.Activate();
         }
 
-        _onboardingWindow.Activate();
-        nint hwnd = WindowNative.GetWindowHandle(_onboardingWindow);
+        nint hwnd = _onboardingWindow.TryGetPlatformHandle()?.Handle ?? 0;
         if (hwnd != 0)
         {
             NativeMethods.SetForegroundWindow(hwnd);
@@ -4943,11 +4470,15 @@ public sealed partial class MainWindow : Window
                     UpdateTriggerHandleVisual();
                 }
             };
+            _settingsWindow.Show();
+        }
+        else
+        {
+            _settingsWindow.Activate();
+            _settingsWindow.PlayOpenAnimation();
         }
 
-        _settingsWindow.Activate();
-        _settingsWindow.PlayOpenAnimation();
-        nint settingsHwnd = WindowNative.GetWindowHandle(_settingsWindow);
+        nint settingsHwnd = _settingsWindow.TryGetPlatformHandle()?.Handle ?? 0;
         if (settingsHwnd != 0)
         {
             NativeMethods.SetForegroundWindow(settingsHwnd);
@@ -5003,7 +4534,7 @@ public sealed partial class MainWindow : Window
 
         if (!shouldShow)
         {
-            TriggerHandleBorder.Visibility = Visibility.Collapsed;
+            TriggerHandleBorder.IsVisible = false;
             return;
         }
 
@@ -5025,7 +4556,7 @@ public sealed partial class MainWindow : Window
             TriggerHandleBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x58, 0xFF, 0xFF, 0xFF));
         }
 
-        TriggerHandleBorder.Visibility = Visibility.Visible;
+        TriggerHandleBorder.IsVisible = true;
     }
 
     private void OnSettingsAnimationStyleSelected()
@@ -5047,7 +4578,6 @@ public sealed partial class MainWindow : Window
         _targetPillHeight = targetH;
         _currentCornerRadius = corner;
         ApplyPillCornerRadius(corner);
-        UpdatePillCenterPoint(targetW);
         AnimateShow();
         UpdateSatellites(_currentMode, IslandDisplayMode.Hidden, animate: true);
     }
@@ -5058,7 +4588,7 @@ public sealed partial class MainWindow : Window
         Close();
     }
 
-    private unsafe void OnWindowClosed(object sender, WindowEventArgs args)
+    private unsafe void OnWindowClosed(object? sender, EventArgs args)
     {
         _isClosing = true;
         _clockTimer.Stop();
@@ -5069,34 +4599,42 @@ public sealed partial class MainWindow : Window
         _weatherSearchCts?.Dispose();
         _mediaTimelineTimer.Stop();
         _handlePreviewTimer.Stop();
-        _mediaProgressFillVisual.StopAnimation(nameof(Visual.Scale));
-        _mediaProgressThumbVisual.StopAnimation("Translation");
-        StopFluidEqualizerAnimations();
-        _pillVisual.StopAnimation("Translation");
-        _topEventPillVisual.StopAnimation("Translation");
-        _leftDiscVisual.StopAnimation(nameof(Visual.RotationAngleInDegrees));
-        _titleTrackVisual.StopAnimation("Translation");
-        _compactTitleTrackVisual.StopAnimation("Translation");
-        _rightSatelliteActiveDotVisual.StopAnimation(nameof(Visual.Opacity));
-        _systemEventIconBadgeVisual.StopAnimation(nameof(Visual.Scale));
-        _systemEventBatteryFillVisual.StopAnimation(nameof(Visual.Scale));
+
+        AnimHelper.CancelAndReset(ref _pillAnimCts);
+        AnimHelper.CancelAndReset(ref _pillDimAnimCts);
+        AnimHelper.CancelAndReset(ref _panelTransCts);
+        AnimHelper.CancelAndReset(ref _topEventAnimCts);
+        AnimHelper.CancelAndReset(ref _topEventDimCts);
+        AnimHelper.CancelAndReset(ref _leftSatAnimCts);
+        AnimHelper.CancelAndReset(ref _rightSatAnimCts);
+        AnimHelper.CancelAndReset(ref _marqueeCts);
+        AnimHelper.CancelAndReset(ref _compactMarqueeCts);
+        AnimHelper.CancelAndReset(ref _eqAnimCts);
+        AnimHelper.CancelAndReset(ref _discSpinCts);
+        AnimHelper.CancelAndReset(ref _mediaTimelineCts);
+        AnimHelper.CancelAndReset(ref _mediaThumbHoverCts);
+        AnimHelper.CancelAndReset(ref _controlPageAnimCts);
+        AnimHelper.CancelAndReset(ref _sysEventAnimCts);
+        AnimHelper.CancelAndReset(ref _coverBounceCts);
+
         _weatherService.Dispose();
         _systemEventsService.Dispose();
         _voiceRecorderService.Dispose();
         _webcamTrigger.Dispose();
         _mediaService.Dispose();
         _notificationService.Dispose();
-        _trayIcon.Dispose();
-        _blurOverlay.Dispose();
+        _trayIcon?.Dispose();
+        _blurOverlay?.Dispose();
         _settingsService.SettingsChanged -= OnSettingsChanged;
         _settingsWindow?.Close();
         _settingsWindow = null;
         _onboardingWindow?.Close();
         _onboardingWindow = null;
 
-        AppWindow.Changed -= OnAppWindowChanged;
-        Activated -= OnWindowActivated;
-        NativeMethods.RemoveWindowSubclass(_hwnd, &WindowSubclassProc, SubclassId);
+        if (_hwnd != 0)
+        {
+            NativeMethods.RemoveWindowSubclass(_hwnd, &WindowSubclassProc, SubclassId);
+        }
         if (ReferenceEquals(_subclassTarget, this))
         {
             _subclassTarget = null;
@@ -5119,324 +4657,12 @@ public sealed partial class MainWindow : Window
                 : NativeMethods.MA_NOACTIVATE;
         }
 
-        if (uMsg == NativeMethods.WM_ERASEBKGND)
-        {
-            if (NativeMethods.GetClientRect(hWnd, out var rect))
-            {
-                nint blackBrush = NativeMethods.GetStockObject(NativeMethods.BLACK_BRUSH);
-                NativeMethods.FillRect((nint)wParam, ref rect, blackBrush);
-            }
-            return 1;
-        }
-
         if (uMsg == NativeMethods.WM_TRAYICON)
         {
-            _subclassTarget?._trayIcon.HandleTrayMessage(lParam);
+            _subclassTarget?._trayIcon?.HandleTrayMessage(lParam);
             return 0;
         }
 
         return NativeMethods.DefSubclassProc(hWnd, uMsg, wParam, lParam);
-    }
-
-    private sealed class PillShadowRig
-    {
-        private static readonly Dictionary<(bool isNotch, int radius, int blurPx, int offsetY, byte maxAlpha), LoadedImageSurface> SurfaceCache = new();
-        private static readonly uint[] CrcTable = BuildCrcTable();
-
-        private readonly Compositor _compositor;
-        private readonly SpriteVisual _shadowSprite;
-        private readonly int _blurPx;
-        private readonly int _offsetY;
-        private readonly byte _maxAlpha;
-        private readonly bool _supportNotch;
-        private (bool isNotch, int radius) _appliedKey = (false, -1);
-        private CompositionNineGridBrush? _nineGridBrush;
-        private float _targetOpacity = 0.75f;
-
-        public PillShadowRig(
-            Compositor compositor,
-            UIElement shadowHost,
-            int blurPx,
-            int offsetY,
-            byte maxAlpha,
-            bool supportNotch = false)
-        {
-            _compositor = compositor;
-            _blurPx = blurPx;
-            _offsetY = offsetY;
-            _maxAlpha = maxAlpha;
-            _supportNotch = supportNotch;
-
-            _shadowSprite = compositor.CreateSpriteVisual();
-            _shadowSprite.Opacity = _targetOpacity;
-            ElementCompositionPreview.SetElementChildVisual(shadowHost, _shadowSprite);
-        }
-
-        public void SetTargetOpacity(float targetOpacity)
-        {
-            float clamped = Math.Clamp(targetOpacity, 0f, 1f);
-            if (MathF.Abs(clamped - _targetOpacity) < 0.001f)
-            {
-                return;
-            }
-
-            _targetOpacity = clamped;
-            _shadowSprite.StopAnimation(nameof(Visual.Opacity));
-            _shadowSprite.Opacity = _targetOpacity;
-        }
-
-        public void FadeIn(int delayMs, int durationMs)
-        {
-            _shadowSprite.StopAnimation(nameof(Visual.Opacity));
-            if (_targetOpacity <= 0.001f)
-            {
-                _shadowSprite.Opacity = 0f;
-                return;
-            }
-
-            _shadowSprite.Opacity = 0f;
-            var anim = _compositor.CreateScalarKeyFrameAnimation();
-            anim.DelayTime = TimeSpan.FromMilliseconds(delayMs);
-            anim.InsertKeyFrame(0f, 0f);
-            anim.InsertKeyFrame(1f, _targetOpacity, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-            anim.Duration = TimeSpan.FromMilliseconds(durationMs);
-            _shadowSprite.StartAnimation(nameof(Visual.Opacity), anim);
-        }
-
-        public void FadeOut(int durationMs)
-        {
-            _shadowSprite.StopAnimation(nameof(Visual.Opacity));
-            var anim = _compositor.CreateScalarKeyFrameAnimation();
-            anim.InsertKeyFrame(1f, 0f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f)));
-            anim.Duration = TimeSpan.FromMilliseconds(durationMs);
-            _shadowSprite.StartAnimation(nameof(Visual.Opacity), anim);
-        }
-
-        public void Update(double width, double height, double bottomRadius, bool isNotch = false)
-        {
-            float w = (float)Math.Max(1.0, width);
-            float h = (float)Math.Max(1.0, height);
-            bool notch = _supportNotch && isNotch;
-            int r = (int)Math.Clamp(Math.Round(bottomRadius), 4, Math.Max(4, Math.Floor(Math.Min(w, h) / 2.0)));
-            int pad = _blurPx + 6;
-
-            if (_appliedKey != (notch, r) || _nineGridBrush is null)
-            {
-                _appliedKey = (notch, r);
-                var surface = GetOrCreateShadowSurface(notch, r, _blurPx, _offsetY, _maxAlpha);
-                var surfaceBrush = _compositor.CreateSurfaceBrush(surface);
-                surfaceBrush.Stretch = CompositionStretch.Fill;
-
-                var nineGrid = _compositor.CreateNineGridBrush();
-                nineGrid.Source = surfaceBrush;
-                float inset = pad + r;
-                if (notch)
-                {
-                    nineGrid.SetInsets(inset, 2f, inset, inset);
-                }
-                else
-                {
-                    nineGrid.SetInsets(inset, inset, inset, inset);
-                }
-
-                _nineGridBrush = nineGrid;
-                _shadowSprite.Brush = nineGrid;
-            }
-
-            if (notch)
-            {
-                _shadowSprite.Offset = new Vector3(-pad, 0f, 0f);
-                _shadowSprite.Size = new Vector2(w + pad * 2f, h + pad);
-            }
-            else
-            {
-                _shadowSprite.Offset = new Vector3(-pad, -pad, 0f);
-                _shadowSprite.Size = new Vector2(w + pad * 2f, h + pad * 2f);
-            }
-        }
-
-        private static LoadedImageSurface GetOrCreateShadowSurface(bool isNotch, int radius, int blurPx, int offsetY, byte maxAlpha)
-        {
-            var key = (isNotch, radius, blurPx, offsetY, maxAlpha);
-            if (SurfaceCache.TryGetValue(key, out var cached))
-            {
-                return cached;
-            }
-
-            int pad = blurPx + 6;
-            int topPad = isNotch ? 0 : pad;
-            int innerW = Math.Max(8, radius * 2 + 6);
-            int innerH = Math.Max(8, radius * 2 + 6);
-            int texW = innerW + pad * 2;
-            int texH = innerH + topPad + pad;
-
-            byte[] rgba = new byte[texW * texH * 4];
-            float topR = isNotch ? 0f : radius;
-            float botR = radius;
-            float sigma = Math.Max(1.5f, blurPx * 0.42f);
-            float denom = 2f * sigma * sigma;
-
-            for (int y = 0; y < texH; y++)
-            {
-                float py = y + 0.5f;
-                for (int x = 0; x < texW; x++)
-                {
-                    float px = x + 0.5f;
-                    float sdfInner = SdRoundedBox(px, py, pad, topPad, innerW, innerH, topR, botR);
-                    if (sdfInner <= -0.8f)
-                    {
-                        // Strictly transparent inside the pill so live frosted glass never darkens
-                        continue;
-                    }
-
-                    float dShadow = Math.Max(0f, SdRoundedBox(px, py, pad, topPad + offsetY, innerW, innerH, topR, botR));
-                    float falloff = MathF.Exp(-(dShadow * dShadow) / denom);
-                    float edgeFeather = Math.Clamp((sdfInner + 0.8f) / 0.8f, 0f, 1f);
-                    byte a = (byte)Math.Clamp(Math.Round(maxAlpha * falloff * edgeFeather), 0, 255);
-                    if (a > 0)
-                    {
-                        int idx = (y * texW + x) * 4;
-                        rgba[idx + 3] = a;
-                    }
-                }
-            }
-
-            byte[] pngBytes = EncodeUncompressedPng(texW, texH, rgba);
-            var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
-            using (var writer = new Windows.Storage.Streams.DataWriter(stream.GetOutputStreamAt(0)))
-            {
-                writer.WriteBytes(pngBytes);
-                writer.StoreAsync().AsTask().GetAwaiter().GetResult();
-                writer.DetachStream();
-            }
-
-            stream.Seek(0);
-            var surface = LoadedImageSurface.StartLoadFromStream(stream);
-            SurfaceCache[key] = surface;
-            return surface;
-        }
-
-        private static float SdRoundedBox(float px, float py, float left, float top, float width, float height, float topRadius, float bottomRadius)
-        {
-            float cx = left + width * 0.5f;
-            float cy = top + height * 0.5f;
-            float rx = px - cx;
-            float ry = py - cy;
-            float r = ry < 0f ? topRadius : bottomRadius;
-            float qx = MathF.Abs(rx) - (width * 0.5f - r);
-            float qy = MathF.Abs(ry) - (height * 0.5f - r);
-            float outside = MathF.Sqrt(MathF.Max(qx, 0f) * MathF.Max(qx, 0f) + MathF.Max(qy, 0f) * MathF.Max(qy, 0f));
-            float inside = MathF.Min(MathF.Max(qx, qy), 0f);
-            return outside + inside - r;
-        }
-
-        private static byte[] EncodeUncompressedPng(int width, int height, byte[] rgba)
-        {
-            int stride = 1 + width * 4;
-            int rawLen = stride * height;
-            int numBlocks = Math.Max(1, (rawLen + 65534) / 65535);
-            int zlibLen = 2 + rawLen + numBlocks * 5 + 4;
-
-            using var ms = new MemoryStream(64 + zlibLen);
-            ms.Write([137, 80, 78, 71, 13, 10, 26, 10]);
-
-            byte[] ihdr = new byte[13];
-            WriteBE32(ihdr, 0, (uint)width);
-            WriteBE32(ihdr, 4, (uint)height);
-            ihdr[8] = 8; // bit depth
-            ihdr[9] = 6; // RGBA
-            WritePngChunk(ms, "IHDR"u8, ihdr);
-
-            byte[] zlib = new byte[zlibLen];
-            zlib[0] = 0x78;
-            zlib[1] = 0x01;
-            int zPos = 2;
-
-            byte[] raw = new byte[rawLen];
-            for (int y = 0; y < height; y++)
-            {
-                int dstRow = y * stride;
-                raw[dstRow] = 0;
-                System.Buffer.BlockCopy(rgba, y * width * 4, raw, dstRow + 1, width * 4);
-            }
-
-            uint adler = Adler32(raw);
-            int srcPos = 0;
-            while (srcPos < rawLen)
-            {
-                int blockLen = Math.Min(65535, rawLen - srcPos);
-                bool last = srcPos + blockLen >= rawLen;
-                zlib[zPos++] = last ? (byte)1 : (byte)0;
-                zlib[zPos++] = (byte)(blockLen & 0xFF);
-                zlib[zPos++] = (byte)((blockLen >> 8) & 0xFF);
-                int nlen = ~blockLen & 0xFFFF;
-                zlib[zPos++] = (byte)(nlen & 0xFF);
-                zlib[zPos++] = (byte)((nlen >> 8) & 0xFF);
-                System.Buffer.BlockCopy(raw, srcPos, zlib, zPos, blockLen);
-                zPos += blockLen;
-                srcPos += blockLen;
-            }
-
-            WriteBE32(zlib, zPos, adler);
-            WritePngChunk(ms, "IDAT"u8, zlib);
-            WritePngChunk(ms, "IEND"u8, []);
-            return ms.ToArray();
-        }
-
-        private static void WritePngChunk(MemoryStream ms, ReadOnlySpan<byte> type, ReadOnlySpan<byte> data)
-        {
-            Span<byte> lenBytes = stackalloc byte[4];
-            WriteBE32(lenBytes, 0, (uint)data.Length);
-            ms.Write(lenBytes);
-            ms.Write(type);
-            ms.Write(data);
-
-            uint crc = 0xFFFFFFFF;
-            foreach (byte b in type)
-            {
-                crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
-            }
-            foreach (byte b in data)
-            {
-                crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
-            }
-            Span<byte> crcBytes = stackalloc byte[4];
-            WriteBE32(crcBytes, 0, crc ^ 0xFFFFFFFF);
-            ms.Write(crcBytes);
-        }
-
-        private static void WriteBE32(Span<byte> dst, int offset, uint value)
-        {
-            dst[offset] = (byte)(value >> 24);
-            dst[offset + 1] = (byte)(value >> 16);
-            dst[offset + 2] = (byte)(value >> 8);
-            dst[offset + 3] = (byte)value;
-        }
-
-        private static uint Adler32(ReadOnlySpan<byte> data)
-        {
-            uint a = 1, b = 0;
-            foreach (byte v in data)
-            {
-                a = (a + v) % 65521;
-                b = (b + a) % 65521;
-            }
-            return (b << 16) | a;
-        }
-
-        private static uint[] BuildCrcTable()
-        {
-            var table = new uint[256];
-            for (uint n = 0; n < 256; n++)
-            {
-                uint c = n;
-                for (int k = 0; k < 8; k++)
-                {
-                    c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
-                }
-                table[n] = c;
-            }
-            return table;
-        }
     }
 }

@@ -1,4 +1,4 @@
-using Microsoft.UI.Dispatching;
+using Avalonia.Threading;
 using WinIsland.Interop;
 
 namespace WinIsland.Services;
@@ -11,7 +11,7 @@ internal sealed class VoiceRecorderService : IDisposable
 {
     private const string Alias = "winisland_rec";
 
-    private readonly DispatcherQueueTimer _timer;
+    private readonly DispatcherTimer _timer;
     private DateTimeOffset _startedAtUtc;
     private bool _disposed;
 
@@ -21,11 +21,12 @@ internal sealed class VoiceRecorderService : IDisposable
 
     public event Action? StateChanged;
 
-    public VoiceRecorderService(DispatcherQueue dispatcherQueue)
+    public VoiceRecorderService()
     {
-        _timer = dispatcherQueue.CreateTimer();
-        _timer.Interval = TimeSpan.FromMilliseconds(250);
-        _timer.IsRepeating = true;
+        _timer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(250)
+        };
         _timer.Tick += (_, _) => StateChanged?.Invoke();
     }
 

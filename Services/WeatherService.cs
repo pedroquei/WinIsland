@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
-using Microsoft.UI.Dispatching;
+using Avalonia.Threading;
 using WinIsland.Models;
 
 namespace WinIsland.Services;
@@ -12,10 +12,9 @@ namespace WinIsland.Services;
 /// </summary>
 internal sealed class WeatherService : IDisposable
 {
-    private readonly DispatcherQueue _dispatcherQueue;
     private readonly SettingsService _settings;
     private readonly HttpClient _httpClient;
-    private readonly DispatcherQueueTimer _refreshTimer;
+    private readonly DispatcherTimer _refreshTimer;
 
     private string? _cachedQuery;
     private double? _cachedLat;
@@ -28,9 +27,8 @@ internal sealed class WeatherService : IDisposable
 
     public event Action<WeatherInfo, string>? WeatherUpdated;
 
-    public WeatherService(DispatcherQueue dispatcherQueue, SettingsService settings)
+    public WeatherService(SettingsService settings)
     {
-        _dispatcherQueue = dispatcherQueue;
         _settings = settings;
 
         _httpClient = new HttpClient
@@ -39,9 +37,10 @@ internal sealed class WeatherService : IDisposable
         };
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("WinIsland/1.0");
 
-        _refreshTimer = dispatcherQueue.CreateTimer();
-        _refreshTimer.Interval = TimeSpan.FromMinutes(20);
-        _refreshTimer.IsRepeating = true;
+        _refreshTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMinutes(20)
+        };
         _refreshTimer.Tick += (_, _) => _ = RefreshAsync(forceGeocode: false);
     }
 
@@ -349,7 +348,7 @@ internal sealed class WeatherService : IDisposable
             return;
         }
 
-        _dispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (!_disposed)
             {

@@ -1,5 +1,5 @@
 using System.Net.NetworkInformation;
-using Microsoft.UI.Dispatching;
+using Avalonia.Threading;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Enumeration;
 using Windows.Devices.Radios;
@@ -19,9 +19,8 @@ internal sealed class SystemEventsService : IDisposable
     private const string AudioRenderSelector =
         "System.Devices.InterfaceClassGuid:=\"{E6327CAD-DCEC-4949-AE8A-991E976A79D2}\" AND System.Devices.InterfaceEnabled:=System.StructuredQueryType.Boolean#True";
 
-    private readonly DispatcherQueue _dispatcherQueue;
-    private readonly DispatcherQueueTimer _networkDebounceTimer;
-    private readonly DispatcherQueueTimer _audioPollTimer;
+    private readonly DispatcherTimer _networkDebounceTimer;
+    private readonly DispatcherTimer _audioPollTimer;
     private readonly SettingsService _settings;
 
     private PowerSupplyStatus _lastPowerSupply;
@@ -50,19 +49,24 @@ internal sealed class SystemEventsService : IDisposable
 
     public event Action<SystemEventAlert>? EventTriggered;
 
-    public SystemEventsService(DispatcherQueue dispatcherQueue, SettingsService settings)
+    public SystemEventsService(SettingsService settings)
     {
-        _dispatcherQueue = dispatcherQueue;
         _settings = settings;
 
-        _networkDebounceTimer = dispatcherQueue.CreateTimer();
-        _networkDebounceTimer.Interval = TimeSpan.FromMilliseconds(500);
-        _networkDebounceTimer.IsRepeating = false;
-        _networkDebounceTimer.Tick += (_, _) => EvaluateNetworkTransition();
+        _networkDebounceTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(500)
+        };
+        _networkDebounceTimer.Tick += (_, _) =>
+        {
+            _networkDebounceTimer.Stop();
+            EvaluateNetworkTransition();
+        };
 
-        _audioPollTimer = dispatcherQueue.CreateTimer();
-        _audioPollTimer.Interval = TimeSpan.FromSeconds(2);
-        _audioPollTimer.IsRepeating = true;
+        _audioPollTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(2)
+        };
         _audioPollTimer.Tick += (_, _) => _ = EvaluateAudioDeviceChangeAsync();
     }
 
@@ -195,7 +199,7 @@ internal sealed class SystemEventsService : IDisposable
 
     private void OnPowerSupplyStatusChanged(object? sender, object e)
     {
-        _dispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_disposed)
             {
@@ -258,7 +262,7 @@ internal sealed class SystemEventsService : IDisposable
 
     private void OnEnergySaverStatusChanged(object? sender, object e)
     {
-        _dispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_disposed)
             {
@@ -312,7 +316,7 @@ internal sealed class SystemEventsService : IDisposable
 
     private void OnRemainingChargePercentChanged(object? sender, object e)
     {
-        _dispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_disposed || !_hasBattery)
             {
@@ -368,7 +372,7 @@ internal sealed class SystemEventsService : IDisposable
 
     private void ScheduleNetworkEvaluation()
     {
-        _dispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_disposed)
             {
@@ -478,9 +482,9 @@ internal sealed class SystemEventsService : IDisposable
         {
             _lastAudioDeviceId = AudioDeviceHelper.GetDefaultRenderDeviceId();
             _audioWatcher = DeviceInformation.CreateWatcher(AudioRenderSelector);
-            _audioWatcher.Added += (_, _) => _dispatcherQueue.TryEnqueue(() => _ = EvaluateAudioDeviceChangeAsync());
-            _audioWatcher.Removed += (_, _) => _dispatcherQueue.TryEnqueue(() => _ = EvaluateAudioDeviceChangeAsync());
-            _audioWatcher.Updated += (_, _) => _dispatcherQueue.TryEnqueue(() => _ = EvaluateAudioDeviceChangeAsync());
+            _audioWatcher.Added += (_, _) => Dispatcher.UIThread.Post(() => _ = EvaluateAudioDeviceChangeAsync());
+            _audioWatcher.Removed += (_, _) => Dispatcher.UIThread.Post(() => _ = EvaluateAudioDeviceChangeAsync());
+            _audioWatcher.Updated += (_, _) => Dispatcher.UIThread.Post(() => _ = EvaluateAudioDeviceChangeAsync());
             _audioWatcher.Start();
             _audioPollTimer.Start();
         }
@@ -566,7 +570,7 @@ internal sealed class SystemEventsService : IDisposable
             _btClassicWatcher.Added += OnBtClassicAdded;
             _btClassicWatcher.Updated += OnBtDeviceUpdated;
             _btClassicWatcher.Removed += OnBtDeviceRemoved;
-            _btClassicWatcher.EnumerationCompleted += (_, _) => _dispatcherQueue.TryEnqueue(() => _btClassicEnumerated = true);
+            _btClassicWatcher.EnumerationCompleted += (_, _) => Dispatcher.UIThread.Post(() => _btClassicEnumerated = true);
             _btClassicWatcher.Start();
 
             _btBleWatcher = DeviceInformation.CreateWatcher(
@@ -575,7 +579,7 @@ internal sealed class SystemEventsService : IDisposable
             _btBleWatcher.Added += OnBtBleAdded;
             _btBleWatcher.Updated += OnBtDeviceUpdated;
             _btBleWatcher.Removed += OnBtDeviceRemoved;
-            _btBleWatcher.EnumerationCompleted += (_, _) => _dispatcherQueue.TryEnqueue(() => _btBleEnumerated = true);
+            _btBleWatcher.EnumerationCompleted += (_, _) => Dispatcher.UIThread.Post(() => _btBleEnumerated = true);
             _btBleWatcher.Start();
         }
         catch
@@ -605,7 +609,7 @@ internal sealed class SystemEventsService : IDisposable
                 return;
             }
 
-            _dispatcherQueue.TryEnqueue(() =>
+            Dispatcher.UIThread.Post(() =>
             {
                 if (_disposed)
                 {
@@ -624,7 +628,7 @@ internal sealed class SystemEventsService : IDisposable
 
     private void OnBtRadioStateChanged(Radio sender, object args)
     {
-        _dispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_disposed)
             {
@@ -678,7 +682,7 @@ internal sealed class SystemEventsService : IDisposable
         string name = string.IsNullOrWhiteSpace(info.Name) ? "Dispositivo Bluetooth" : info.Name.Trim();
         string id = info.Id;
 
-        _dispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_disposed)
             {
@@ -719,7 +723,7 @@ internal sealed class SystemEventsService : IDisposable
         bool isConnected = nextOpt.Value;
         string id = update.Id;
 
-        _dispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (_disposed)
             {
@@ -764,7 +768,7 @@ internal sealed class SystemEventsService : IDisposable
     private void OnBtDeviceRemoved(DeviceWatcher sender, DeviceInformationUpdate update)
     {
         string id = update.Id;
-        _dispatcherQueue.TryEnqueue(() =>
+        Dispatcher.UIThread.Post(() =>
         {
             _btConnectedStates.Remove(id);
             _btDeviceNames.Remove(id);

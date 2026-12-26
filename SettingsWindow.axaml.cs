@@ -1,22 +1,15 @@
-using System.Numerics;
-using Microsoft.UI;
-using Microsoft.UI.Composition;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Windowing;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Controls.Primitives;
-using Microsoft.UI.Xaml.Hosting;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
-using Windows.Graphics;
-using Windows.Storage.Pickers;
-using Windows.UI;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using WinIsland.Helpers;
-using WinIsland.Interop;
 using WinIsland.Models;
 using WinIsland.Services;
-using WinRT.Interop;
 
 namespace WinIsland;
 
@@ -33,12 +26,12 @@ internal sealed partial class SettingsWindow : Window
     private readonly WeatherService _weatherService;
     private readonly SystemEventsService _systemEventsService;
     private readonly NotificationService _notificationService;
-    private readonly DispatcherQueueTimer _locationSearchTimer;
-    private readonly Compositor _compositor;
+    private readonly DispatcherTimer _locationSearchTimer;
     private CancellationTokenSource? _locationSearchCts;
+    private CancellationTokenSource? _openAnimCts;
+    private CancellationTokenSource? _tabAnimCts;
 
     private int _activeTabIndex;
-    private int _tabAnimSeq;
     private bool _isSyncingUi;
     private bool _isSyncingStartupUi;
     private bool _isClosed;
@@ -58,65 +51,47 @@ internal sealed partial class SettingsWindow : Window
         _systemEventsService = systemEventsService;
         _notificationService = notificationService;
 
-        _locationSearchTimer = DispatcherQueue.CreateTimer();
-        _locationSearchTimer.Interval = TimeSpan.FromMilliseconds(280);
-        _locationSearchTimer.IsRepeating = false;
-        _locationSearchTimer.Tick += (_, _) => _ = SearchLocationsDebouncedAsync();
+        _locationSearchTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(280)
+        };
+        _locationSearchTimer.Tick += (_, _) =>
+        {
+            _locationSearchTimer.Stop();
+            _ = SearchLocationsDebouncedAsync();
+        };
 
         InitializeComponent();
-
-        _compositor = ElementCompositionPreview.GetElementVisual(TabGeneralPanel).Compositor;
-        ElementCompositionPreview.SetIsTranslationEnabled(SettingsRootGrid, true);
-        foreach (UIElement p in new UIElement[] { TabGeneralPanel, TabAppearancePanel, TabControlPanel, TabEventsPanel })
-        {
-            ElementCompositionPreview.SetIsTranslationEnabled(p, true);
-        }
-
-        SystemBackdrop = new MicaBackdrop();
+        RenderOptions.SetTextRenderingMode(this, TextRenderingMode.Antialias);
         ConfigureWindow();
         SetActiveSettingsTab(0, animate: false);
         SyncUiFromState();
-        PlayOpenAnimation();
         _ = RefreshStartupStateAsync();
 
         _weatherService.WeatherUpdated += OnWeatherUpdated;
         _settingsService.SettingsChanged += OnSettingsChanged;
+        Opened += (_, _) => PlayOpenAnimation();
         Closed += OnWindowClosed;
     }
 
     private void ConfigureWindow()
     {
-        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
-        if (File.Exists(iconPath))
+        try
         {
-            AppWindow.SetIcon(iconPath);
+            using var iconStream = AssetLoader.Open(new Uri("avares://WinIsland/Assets/AppIcon.ico"));
+            Icon = new WindowIcon(iconStream);
         }
-
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(AppTitleBar);
-
-        if (AppWindow.TitleBar is { } titleBar)
+        catch
         {
-            titleBar.BackgroundColor = Colors.Transparent;
-            titleBar.InactiveBackgroundColor = Colors.Transparent;
-            titleBar.ButtonBackgroundColor = Colors.Transparent;
-            titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
-            titleBar.ButtonForegroundColor = Color.FromArgb(0xFF, 0xE4, 0xE4, 0xE7);
-            titleBar.ButtonHoverBackgroundColor = Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF);
-            titleBar.ButtonPressedBackgroundColor = Color.FromArgb(0x36, 0xFF, 0xFF, 0xFF);
         }
+    }
 
-        var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
-        var workArea = display.WorkArea;
-        nint hwnd = WindowNative.GetWindowHandle(this);
-        double dpiScale = hwnd != 0 ? Math.Max(1.0, NativeMethods.GetDpiForWindow(hwnd) / 96.0) : 1.0;
-        int width = Math.Min(workArea.Width - 32, (int)Math.Round(600 * dpiScale));
-        int height = Math.Min(workArea.Height - 32, (int)Math.Round(760 * dpiScale));
-        AppWindow.Resize(new SizeInt32(width, height));
-
-        int x = workArea.X + Math.Max(0, (workArea.Width - width) / 2);
-        int y = workArea.Y + Math.Max(0, (workArea.Height - height) / 2);
-        AppWindow.Move(new PointInt32(x, y));
+    private void OnTitleBarPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            BeginMoveDrag(e);
+        }
     }
 
     private void OnSettingsChanged(IslandSettings _)
@@ -253,7 +228,7 @@ internal sealed partial class SettingsWindow : Window
         btn.Foreground = selected ? TabActiveTextBrush : TabInactiveTextBrush;
     }
 
-    private void OnSettingToggleChanged(object sender, RoutedEventArgs e)
+    private void OnSettingToggleChanged(object? sender, RoutedEventArgs e)
     {
         if (_isSyncingUi)
         {
@@ -299,7 +274,7 @@ internal sealed partial class SettingsWindow : Window
         }
     }
 
-    private void OnLocationBoxTextChanged(object sender, TextChangedEventArgs e)
+    private void OnLocationBoxTextChanged(object? sender, TextChangedEventArgs e)
     {
         if (_isSyncingUi || _isClosed)
         {
@@ -347,7 +322,7 @@ internal sealed partial class SettingsWindow : Window
         WeatherSuggestionsList.Children.Clear();
         if (suggestions.Count == 0)
         {
-            WeatherSuggestionsCard.Visibility = Visibility.Collapsed;
+            WeatherSuggestionsCard.IsVisible = false;
             return;
         }
 
@@ -361,7 +336,7 @@ internal sealed partial class SettingsWindow : Window
             WeatherSuggestionsList.Children.Add(itemBtn);
         }
 
-        WeatherSuggestionsCard.Visibility = Visibility.Visible;
+        WeatherSuggestionsCard.IsVisible = true;
     }
 
     private async Task SelectSuggestionAsync(LocationSuggestion suggestion)
@@ -387,31 +362,31 @@ internal sealed partial class SettingsWindow : Window
     private void HideSuggestions()
     {
         WeatherSuggestionsList.Children.Clear();
-        WeatherSuggestionsCard.Visibility = Visibility.Collapsed;
+        WeatherSuggestionsCard.IsVisible = false;
     }
 
-    private void OnLocationBoxKeyDown(object sender, KeyRoutedEventArgs e)
+    private void OnLocationBoxKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Windows.System.VirtualKey.Enter)
+        if (e.Key == Key.Enter)
         {
             e.Handled = true;
             HideSuggestions();
             SaveWeatherLocation(WeatherLocationBox.Text?.Trim() ?? string.Empty);
         }
-        else if (e.Key == Windows.System.VirtualKey.Escape)
+        else if (e.Key == Key.Escape)
         {
             e.Handled = true;
             HideSuggestions();
         }
     }
 
-    private void OnSaveLocationClick(object sender, RoutedEventArgs e)
+    private void OnSaveLocationClick(object? sender, RoutedEventArgs e)
     {
         HideSuggestions();
         SaveWeatherLocation(WeatherLocationBox.Text?.Trim() ?? string.Empty);
     }
 
-    private void OnClearLocationClick(object sender, RoutedEventArgs e)
+    private void OnClearLocationClick(object? sender, RoutedEventArgs e)
     {
         HideSuggestions();
         _isSyncingUi = true;
@@ -438,31 +413,31 @@ internal sealed partial class SettingsWindow : Window
         _ = _weatherService.RefreshForNewLocationAsync();
     }
 
-    private void OnSelectPillStyleClick(object sender, RoutedEventArgs e)
+    private void OnSelectPillStyleClick(object? sender, RoutedEventArgs e)
     {
         _settingsService.Update(s => s.AppearanceStyle = IslandAppearanceStyle.Pill);
         AppearanceInteraction?.Invoke();
     }
 
-    private void OnSelectNotchStyleClick(object sender, RoutedEventArgs e)
+    private void OnSelectNotchStyleClick(object? sender, RoutedEventArgs e)
     {
         _settingsService.Update(s => s.AppearanceStyle = IslandAppearanceStyle.Notch);
         AppearanceInteraction?.Invoke();
     }
 
-    private void OnSelectAnimOrbClick(object sender, RoutedEventArgs e)
+    private void OnSelectAnimOrbClick(object? sender, RoutedEventArgs e)
     {
         _settingsService.Update(s => s.AnimationStyle = IslandAnimationStyle.OrbDrop);
         AnimationStyleSelected?.Invoke();
     }
 
-    private void OnSelectAnimSlideClick(object sender, RoutedEventArgs e)
+    private void OnSelectAnimSlideClick(object? sender, RoutedEventArgs e)
     {
         _settingsService.Update(s => s.AnimationStyle = IslandAnimationStyle.SmoothSlide);
         AnimationStyleSelected?.Invoke();
     }
 
-    private void OnSelectAnimZoomClick(object sender, RoutedEventArgs e)
+    private void OnSelectAnimZoomClick(object? sender, RoutedEventArgs e)
     {
         _settingsService.Update(s => s.AnimationStyle = IslandAnimationStyle.ElasticZoom);
         AnimationStyleSelected?.Invoke();
@@ -475,39 +450,18 @@ internal sealed partial class SettingsWindow : Window
             return;
         }
 
-        var rootVisual = ElementCompositionPreview.GetElementVisual(SettingsRootGrid);
-        float w = (float)(SettingsRootGrid.ActualWidth > 1 ? SettingsRootGrid.ActualWidth : 520);
-        float h = (float)(SettingsRootGrid.ActualHeight > 1 ? SettingsRootGrid.ActualHeight : 700);
-        rootVisual.CenterPoint = new Vector3(w / 2f, h / 2f, 0f);
+        AnimHelper.CancelAndReset(ref _openAnimCts);
+        _openAnimCts = new CancellationTokenSource();
+        var ct = _openAnimCts.Token;
 
-        rootVisual.StopAnimation("Translation");
-        rootVisual.StopAnimation(nameof(Visual.Scale));
-        rootVisual.StopAnimation(nameof(Visual.Opacity));
-
-        rootVisual.Properties.InsertVector3("Translation", new Vector3(0f, -18f, 0f));
-        rootVisual.Scale = new Vector3(0.94f, 0.94f, 1f);
-        rootVisual.Opacity = 0f;
-
-        var slideSpring = _compositor.CreateSpringVector3Animation();
-        slideSpring.FinalValue = Vector3.Zero;
-        slideSpring.DampingRatio = 0.78f;
-        slideSpring.Period = TimeSpan.FromMilliseconds(38);
-
-        var scaleSpring = _compositor.CreateSpringVector3Animation();
-        scaleSpring.FinalValue = Vector3.One;
-        scaleSpring.DampingRatio = 0.78f;
-        scaleSpring.Period = TimeSpan.FromMilliseconds(38);
-
-        var opacityAnim = _compositor.CreateScalarKeyFrameAnimation();
-        opacityAnim.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-        opacityAnim.Duration = TimeSpan.FromMilliseconds(210);
-
-        rootVisual.StartAnimation("Translation", slideSpring);
-        rootVisual.StartAnimation(nameof(Visual.Scale), scaleSpring);
-        rootVisual.StartAnimation(nameof(Visual.Opacity), opacityAnim);
+        AnimHelper.EnsureTransforms(SettingsRootGrid, out var tt, out var st, out _);
+        _ = AnimHelper.RunPropertyAsync(tt, TranslateTransform.YProperty, -14d, 0d, 240, AnimHelper.EaseOutExpo, ct);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleXProperty, 0.95d, 1d, 240, AnimHelper.EaseOutExpo, ct);
+        _ = AnimHelper.RunPropertyAsync(st, ScaleTransform.ScaleYProperty, 0.95d, 1d, 240, AnimHelper.EaseOutExpo, ct);
+        _ = AnimHelper.RunPropertyAsync(SettingsRootGrid, OpacityProperty, 0d, 1d, 200, AnimHelper.EaseOutExpo, ct);
     }
 
-    private void OnSelectSettingsTabClick(object sender, RoutedEventArgs e)
+    private void OnSelectSettingsTabClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string idxStr } && int.TryParse(idxStr, out int idx))
         {
@@ -527,76 +481,62 @@ internal sealed partial class SettingsWindow : Window
         SetSegmentSelected(TabEventsButton, index == 3);
 
         StackPanel[] panels = [TabGeneralPanel, TabAppearancePanel, TabControlPanel, TabEventsPanel];
+        AnimHelper.CancelAndReset(ref _tabAnimCts);
+
         if (!animate || prevIndex == index)
         {
-            ++_tabAnimSeq;
             for (int i = 0; i < panels.Length; i++)
             {
                 var p = panels[i];
-                var v = ElementCompositionPreview.GetElementVisual(p);
-                v.StopAnimation("Translation");
-                v.StopAnimation(nameof(Visual.Opacity));
-                v.Properties.InsertVector3("Translation", Vector3.Zero);
-                v.Opacity = 1f;
-                p.Visibility = i == index ? Visibility.Visible : Visibility.Collapsed;
+                AnimHelper.EnsureTransforms(p, out var tt, out _, out _);
+                tt.X = 0;
+                p.Opacity = 1;
+                p.IsVisible = i == index;
             }
             return;
         }
 
-        int seq = ++_tabAnimSeq;
+        _tabAnimCts = new CancellationTokenSource();
+        var ct = _tabAnimCts.Token;
         bool forward = index > prevIndex;
         StackPanel outgoing = panels[prevIndex];
         StackPanel incoming = panels[index];
 
-        var outVisual = ElementCompositionPreview.GetElementVisual(outgoing);
-        var inVisual = ElementCompositionPreview.GetElementVisual(incoming);
-
-        outVisual.StopAnimation("Translation");
-        outVisual.StopAnimation(nameof(Visual.Opacity));
-        var easeOut = _compositor.CreateCubicBezierEasingFunction(new Vector2(0.4f, 0f), new Vector2(0.2f, 1f));
-        var outSlide = _compositor.CreateVector3KeyFrameAnimation();
-        outSlide.InsertKeyFrame(1f, new Vector3(forward ? -24f : 24f, 0f, 0f), easeOut);
-        outSlide.Duration = TimeSpan.FromMilliseconds(120);
-
-        var outOpacity = _compositor.CreateScalarKeyFrameAnimation();
-        outOpacity.InsertKeyFrame(1f, 0f, easeOut);
-        outOpacity.Duration = TimeSpan.FromMilliseconds(110);
-
-        var batch = _compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
-        outVisual.StartAnimation("Translation", outSlide);
-        outVisual.StartAnimation(nameof(Visual.Opacity), outOpacity);
-        batch.End();
-
-        batch.Completed += (_, _) =>
-        {
-            if (seq == _tabAnimSeq)
-            {
-                outgoing.Visibility = Visibility.Collapsed;
-                outVisual.Properties.InsertVector3("Translation", Vector3.Zero);
-                outVisual.Opacity = 1f;
-            }
-        };
-
-        incoming.Visibility = Visibility.Visible;
-        inVisual.StopAnimation("Translation");
-        inVisual.StopAnimation(nameof(Visual.Opacity));
-        inVisual.Properties.InsertVector3("Translation", new Vector3(forward ? 28f : -28f, 0f, 0f));
-        inVisual.Opacity = 0f;
-
-        var inSlideSpring = _compositor.CreateSpringVector3Animation();
-        inSlideSpring.FinalValue = Vector3.Zero;
-        inSlideSpring.DampingRatio = 0.80f;
-        inSlideSpring.Period = TimeSpan.FromMilliseconds(34);
-
-        var inOpacity = _compositor.CreateScalarKeyFrameAnimation();
-        inOpacity.InsertKeyFrame(1f, 1f, _compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f)));
-        inOpacity.Duration = TimeSpan.FromMilliseconds(170);
-
-        inVisual.StartAnimation("Translation", inSlideSpring);
-        inVisual.StartAnimation(nameof(Visual.Opacity), inOpacity);
+        _ = AnimateTabTransitionAsync(outgoing, incoming, forward, ct);
     }
 
-    private void OnSelectCtrlIconStyleClick(object sender, RoutedEventArgs e)
+    private static async Task AnimateTabTransitionAsync(
+        StackPanel outgoing,
+        StackPanel incoming,
+        bool forward,
+        CancellationToken ct)
+    {
+        AnimHelper.EnsureTransforms(outgoing, out var outTt, out _, out _);
+        AnimHelper.EnsureTransforms(incoming, out var inTt, out _, out _);
+
+        await Task.WhenAll(
+            AnimHelper.RunPropertyAsync(outTt, TranslateTransform.XProperty, 0d, forward ? -24d : 24d, 110, AnimHelper.EaseOutCubic, ct),
+            AnimHelper.RunPropertyAsync(outgoing, OpacityProperty, 1d, 0d, 100, AnimHelper.EaseOutCubic, ct));
+
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        outgoing.IsVisible = false;
+        outTt.X = 0;
+        outgoing.Opacity = 1;
+
+        incoming.Opacity = 0;
+        inTt.X = forward ? 26 : -26;
+        incoming.IsVisible = true;
+
+        await Task.WhenAll(
+            AnimHelper.RunPropertyAsync(inTt, TranslateTransform.XProperty, inTt.X, 0d, 180, AnimHelper.EaseOutExpo, ct),
+            AnimHelper.RunPropertyAsync(incoming, OpacityProperty, 0d, 1d, 160, AnimHelper.EaseOutExpo, ct));
+    }
+
+    private void OnSelectCtrlIconStyleClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string tagStr } && int.TryParse(tagStr, out int val))
         {
@@ -612,7 +552,7 @@ internal sealed partial class SettingsWindow : Window
         }
     }
 
-    private void OnAccentColorClick(object sender, RoutedEventArgs e)
+    private void OnAccentColorClick(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string hex })
         {
@@ -626,7 +566,7 @@ internal sealed partial class SettingsWindow : Window
         }
     }
 
-    private void OnBlurIntensitySliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void OnBlurIntensitySliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingUi || BlurIntensityValueText is null)
         {
@@ -639,7 +579,7 @@ internal sealed partial class SettingsWindow : Window
         AppearanceInteraction?.Invoke();
     }
 
-    private void OnOpacitySliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void OnOpacitySliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingUi || OpacityValueText is null)
         {
@@ -652,7 +592,7 @@ internal sealed partial class SettingsWindow : Window
         AppearanceInteraction?.Invoke();
     }
 
-    private void OnPillWidthSliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void OnPillWidthSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingUi || PillWidthValueText is null)
         {
@@ -665,7 +605,7 @@ internal sealed partial class SettingsWindow : Window
         AppearanceInteraction?.Invoke();
     }
 
-    private void OnPillHeightSliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void OnPillHeightSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingUi || PillHeightValueText is null)
         {
@@ -678,7 +618,7 @@ internal sealed partial class SettingsWindow : Window
         AppearanceInteraction?.Invoke();
     }
 
-    private void OnBorderTransparencySliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void OnBorderTransparencySliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingUi || BorderTransparencyValueText is null)
         {
@@ -691,7 +631,7 @@ internal sealed partial class SettingsWindow : Window
         AppearanceInteraction?.Invoke();
     }
 
-    private void OnShadowIntensitySliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void OnShadowIntensitySliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingUi || ShadowIntensityValueText is null)
         {
@@ -704,7 +644,7 @@ internal sealed partial class SettingsWindow : Window
         AppearanceInteraction?.Invoke();
     }
 
-    private void OnHandleWidthSliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void OnHandleWidthSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingUi || HandleWidthValueText is null)
         {
@@ -717,7 +657,7 @@ internal sealed partial class SettingsWindow : Window
         HandleInteraction?.Invoke();
     }
 
-    private void OnHandleHeightSliderChanged(object sender, RangeBaseValueChangedEventArgs e)
+    private void OnHandleHeightSliderChanged(object? sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isSyncingUi || HandleHeightValueText is null)
         {
@@ -730,17 +670,17 @@ internal sealed partial class SettingsWindow : Window
         HandleInteraction?.Invoke();
     }
 
-    private void OnSelectAlertDurationClick(object sender, RoutedEventArgs e)
+    private void OnSelectAlertDurationClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { Tag: string raw } && int.TryParse(raw, out int secs))
+        if (sender is Control { Tag: string raw } && int.TryParse(raw, out int secs))
         {
             _settingsService.Update(s => s.AlertDurationSeconds = secs);
         }
     }
 
-    private void OnSelectStatusAlertDurationClick(object sender, RoutedEventArgs e)
+    private void OnSelectStatusAlertDurationClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement { Tag: string raw } && int.TryParse(raw, out int secs))
+        if (sender is Control { Tag: string raw } && int.TryParse(raw, out int secs))
         {
             _settingsService.Update(s => s.StatusAlertDurationSeconds = secs);
         }
@@ -764,9 +704,9 @@ internal sealed partial class SettingsWindow : Window
             StartWithWindowsToggle.IsEnabled = !status.IsBlockedByPolicy;
 
             bool hasWarning = !string.IsNullOrWhiteSpace(status.WarningMessage);
-            StartupWarningPanel.Visibility = hasWarning ? Visibility.Visible : Visibility.Collapsed;
+            StartupWarningPanel.IsVisible = hasWarning;
             StartupWarningText.Text = status.WarningMessage ?? string.Empty;
-            OpenStartupSettingsButton.Visibility = status.IsBlockedByUser ? Visibility.Visible : Visibility.Collapsed;
+            OpenStartupSettingsButton.IsVisible = status.IsBlockedByUser;
         }
         finally
         {
@@ -774,7 +714,7 @@ internal sealed partial class SettingsWindow : Window
         }
     }
 
-    private async void OnStartWithWindowsClick(object sender, RoutedEventArgs e)
+    private async void OnStartWithWindowsClick(object? sender, RoutedEventArgs e)
     {
         if (_isSyncingStartupUi)
         {
@@ -800,27 +740,27 @@ internal sealed partial class SettingsWindow : Window
         }
     }
 
-    private void OnOpenStartupSettingsClick(object sender, RoutedEventArgs e)
+    private void OnOpenStartupSettingsClick(object? sender, RoutedEventArgs e)
     {
         _ = StartupService.OpenWindowsStartupSettingsAsync();
     }
 
-    private void OnTestEventClick(object sender, RoutedEventArgs e)
+    private void OnTestEventClick(object? sender, RoutedEventArgs e)
     {
         _systemEventsService.EmitDemoEvent();
     }
 
-    private void OnTestNotificationClick(object sender, RoutedEventArgs e)
+    private void OnTestNotificationClick(object? sender, RoutedEventArgs e)
     {
         _notificationService.EmitDemoNotification();
     }
 
-    private void OnNotificationPermissionsClick(object sender, RoutedEventArgs e)
+    private void OnNotificationPermissionsClick(object? sender, RoutedEventArgs e)
     {
         _ = _notificationService.RetryAccessAsync();
     }
 
-    private void OnVoiceRecordingPathLostFocus(object sender, RoutedEventArgs e)
+    private void OnVoiceRecordingPathLostFocus(object? sender, RoutedEventArgs e)
     {
         if (_isSyncingUi || _isClosed)
         {
@@ -832,17 +772,18 @@ internal sealed partial class SettingsWindow : Window
         _settingsService.Update(s => s.VoiceRecordingFolder = normalized);
     }
 
-    private async void OnBrowseVoiceFolderClick(object sender, RoutedEventArgs e)
+    private async void OnBrowseVoiceFolderClick(object? sender, RoutedEventArgs e)
     {
         try
         {
-            var picker = new FolderPicker();
-            picker.FileTypeFilter.Add("*");
-            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
-            var folder = await picker.PickSingleFolderAsync();
-            if (folder is not null && !string.IsNullOrWhiteSpace(folder.Path))
+            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                _settingsService.Update(s => s.VoiceRecordingFolder = folder.Path);
+                Title = "Selecionar pasta para gravações",
+                AllowMultiple = false
+            });
+            if (folders.Count > 0 && folders[0].TryGetLocalPath() is string localPath && !string.IsNullOrWhiteSpace(localPath))
+            {
+                _settingsService.Update(s => s.VoiceRecordingFolder = localPath);
             }
         }
         catch
@@ -850,17 +791,19 @@ internal sealed partial class SettingsWindow : Window
         }
     }
 
-    private void OnResetVoiceFolderClick(object sender, RoutedEventArgs e)
+    private void OnResetVoiceFolderClick(object? sender, RoutedEventArgs e)
     {
         _settingsService.Update(s => s.VoiceRecordingFolder = string.Empty);
     }
 
-    private void OnWindowClosed(object sender, WindowEventArgs args)
+    private void OnWindowClosed(object? sender, EventArgs args)
     {
         _isClosed = true;
         _locationSearchTimer.Stop();
         _locationSearchCts?.Cancel();
         _locationSearchCts?.Dispose();
+        AnimHelper.CancelAndReset(ref _openAnimCts);
+        AnimHelper.CancelAndReset(ref _tabAnimCts);
         _weatherService.WeatherUpdated -= OnWeatherUpdated;
         _settingsService.SettingsChanged -= OnSettingsChanged;
     }
