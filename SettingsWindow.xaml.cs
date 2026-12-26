@@ -351,7 +351,7 @@ internal sealed partial class SettingsWindow : Window
             return;
         }
 
-        var font = Application.Current.Resources["PoppinsRegular"] as FontFamily;
+        var font = WeatherLocationUiHelper.UiFontFamily;
         foreach (var suggestion in suggestions)
         {
             var itemBtn = WeatherLocationUiHelper.CreateSuggestionButton(

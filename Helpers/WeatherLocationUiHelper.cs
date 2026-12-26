@@ -12,6 +12,8 @@ namespace WinIsland.Helpers;
 /// </summary>
 internal static class WeatherLocationUiHelper
 {
+    internal static readonly FontFamily UiFontFamily = new("Segoe UI");
+    private static readonly FontFamily PhosphorFontFamily = new("ms-appx:///Assets/Fonts/Phosphor.ttf#Phosphor");
     private static readonly SolidColorBrush AccentPinBrush = new(Color.FromArgb(0xFF, 0x38, 0xBD, 0xF8));
     private static readonly SolidColorBrush PrimaryTextBrush = new(Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF));
     private static readonly SolidColorBrush SecondaryTextBrush = new(Color.FromArgb(0xFF, 0xA1, 0xA1, 0xAA));
@@ -30,10 +32,14 @@ internal static class WeatherLocationUiHelper
         var pin = new TextBlock
         {
             Text = "\uE316",
+            FontFamily = PhosphorFontFamily,
             FontSize = 13,
+            Padding = new Thickness(0, 2, 0, 2),
             Foreground = AccentPinBrush,
-            Style = Application.Current.Resources["PhosphorIconStyle"] as Style,
-            VerticalAlignment = VerticalAlignment.Center
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            UseLayoutRounding = true,
+            IsHitTestVisible = false
         };
         Grid.SetColumn(pin, 0);
 

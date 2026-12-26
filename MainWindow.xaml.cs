@@ -3536,7 +3536,7 @@ public sealed partial class MainWindow : Window
             {
                 Text = day.ToString(CultureInfo.InvariantCulture),
                 FontSize = 12,
-                FontFamily = (FontFamily)Application.Current.Resources["PoppinsRegular"],
+                FontFamily = WeatherLocationUiHelper.UiFontFamily,
                 FontWeight = isToday ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Medium,
                 Foreground = isToday ? todayFg : (isWeekend ? weekendFg : weekdayFg),
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -4153,7 +4153,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var font = Application.Current.Resources["PoppinsRegular"] as FontFamily;
+        var font = WeatherLocationUiHelper.UiFontFamily;
         foreach (var suggestion in suggestions)
         {
             var btn = WeatherLocationUiHelper.CreateSuggestionButton(
